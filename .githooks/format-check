@@ -7,7 +7,7 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
-exclude='^(\.specify/|\.claude/skills/|\.agents/skills/)'
+exclude='^(\.specify/|\.claude/skills/|\.agents/skills/|template/)'
 [ -n "${FORMAT_CHECK_EXCLUDE:-}" ] && exclude="$exclude|$FORMAT_CHECK_EXCLUDE"
 
 if [ "${1:-}" = "--all" ]; then
