@@ -186,51 +186,44 @@ new_repo
 CHECKS='' phase prepare --release m1 --version v1.3.0
 check "BCKLG-1089: a repository without AGENTS.md is red" "$([ "$rc" -eq 1 ] && [ "$(result .status)" = red ] && ! has_ref refs/release-prepared/1.3.0 && echo 0 || echo 1)" "rc=$rc out=$out"
 
-# BCKLG-1090 — prepare in three phases, so that the job that runs the checks holds no token that writes:
-# cut (writes the branch, runs nothing), check (runs the checks, never talks to origin), mark (writes the
-# mark of the very head that was checked).
-cut_head() { # runs cut of v1.3.0; sets $sha from what it hands to the next job
-  : >"$tmp/output$n"
-  CHECKS="echo ran >>$tmp/ran$n" GITHUB_OUTPUT="$tmp/output$n" phase cut --release m1 --version v1.3.0
-  sha="$(sed -n 's/^head=//p' "$tmp/output$n")"
-}
-fresh_clone() { # the checkout of a later job: every branch and tag of origin, as it is now
-  git -C "$work" fetch -q --prune --tags origin '+refs/heads/*:refs/remotes/origin/*'
-}
+# BCKLG-1090 — a repository with a cliff.toml gets the notes git-cliff writes from its Conventional
+# Commits, since the last version before this one; they are written before the tag is set. The stub logs
+# what it was asked and writes the notes, or fails when $CLIFF_FAILS is set.
+cat >"$bin/git-cliff" <<'SH'
+#!/usr/bin/env bash
+echo "git-cliff $*" >>"$GH_LOG"
+[ -z "${CLIFF_FAILS:-}" ] || exit 1
+while [ $# -gt 0 ]; do
+  [ "$1" != -o ] || { echo "notes by cliff" >"$2"; }
+  shift
+done
+SH
+chmod +x "$bin/git-cliff"
 
 new_repo
 tag_main v1.2.0
-main_commit b.txt b "feat: b (#31)"
-cut_head
-check "BCKLG-1090: cut makes the branch and hands its head to the next job" "$([ "$rc" -eq 0 ] && [ -n "$sha" ] && [ "$sha" = "$(ref refs/heads/release/1.3.0)" ] && echo 0 || echo 1)" "rc=$rc sha=$sha out=$out"
-check "BCKLG-1090: cut runs no check and marks nothing" "$([ ! -e "$tmp/ran$n" ] && ! has_ref refs/release-prepared/1.3.0 && echo 0 || echo 1)" "$out"
-
-fresh_clone
-git -C "$work" remote set-url origin "$tmp/unreachable.git"
-CHECKS="echo ran >>$tmp/ran$n" phase check --release m1 --version v1.3.0 --head "$sha"
-check "BCKLG-1090: check runs the checks on that head without reaching origin" "$([ "$rc" -eq 0 ] && [ -s "$tmp/ran$n" ] && [ "$(g rev-parse HEAD)" = "$sha" ] && [ "$(result .status)" = checked ] && echo 0 || echo 1)" "rc=$rc out=$out"
-check "BCKLG-1090: check marks nothing" "$(! has_ref refs/release-prepared/1.3.0 && echo 0 || echo 1)" ""
-CHECKS=false phase check --release m1 --version v1.3.0 --head "$sha"
-check "BCKLG-1090: a red check of the phase check is a red prepare" "$([ "$rc" -eq 1 ] && [ "$(result .status)" = red ] && [ "$(result .phase)" = prepare ] && echo 0 || echo 1)" "rc=$rc $(cat "$tmp/result$n.json" 2>&1)"
-git -C "$work" remote set-url origin "$origin"
-
-phase mark --release m1 --version v1.3.0 --head "$sha"
-check "BCKLG-1090: mark marks the checked head, and the result is the green prepare the build reads" "$([ "$rc" -eq 0 ] && [ "$(ref refs/release-prepared/1.3.0)" = "$sha" ] && [ "$(result .status)" = green ] && [ "$(result .phase)" = prepare ] && [ "$(result '.included | join(",")')" = 31 ] && echo 0 || echo 1)" "rc=$rc $(cat "$tmp/result$n.json" 2>&1)"
+main_commit cliff.toml '[git]' "chore: cliff (#80)"
+main_commit b.txt b "feat: b (#81)"
+phase prepare --release m1 --version v1.3.0
+head="$(ref refs/heads/release/1.3.0)"
 phase publish --release m1 --version v1.3.0
-check "BCKLG-1090: publish tags the head the three phases prepared" "$([ "$rc" -eq 0 ] && [ "$(ref 'refs/tags/v1.3.0^{commit}')" = "$sha" ] && echo 0 || echo 1)" "rc=$rc out=$out"
+check "BCKLG-1090: with cliff.toml publish asks git-cliff for the commits since the last version, as v1.3.0" "$([ "$rc" -eq 0 ] && grep -qE "^git-cliff --offline --config cliff.toml --tag v1.3.0 .*v1.2.0\.\.$head\$" "$GH_LOG" && echo 0 || echo 1)" "rc=$rc out=$out log=$(cat "$GH_LOG")"
+check "BCKLG-1090: git-cliff reads the history only, never the GitHub API" "$(grep -q '^git-cliff .*--offline' "$GH_LOG" && echo 0 || echo 1)" "$(cat "$GH_LOG")"
+check "BCKLG-1090: the release carries those notes, not the generated ones" "$(grep -q 'release create v1.3.0 .*--notes-file' "$GH_LOG" && ! grep -q -- '--generate-notes' "$GH_LOG" && echo 0 || echo 1)" "$(cat "$GH_LOG")"
 
 new_repo
-cut_head
-commit_on release/1.3.0 e.txt e "fix: e (#34)"
-fresh_clone
-CHECKS="echo ran >>$tmp/ran$n" phase check --release m1 --version v1.3.0 --head "$sha"
-check "BCKLG-1090: check refuses a branch that moved after cut, and runs nothing" "$([ "$rc" -eq 1 ] && [ ! -e "$tmp/ran$n" ] && echo 0 || echo 1)" "rc=$rc out=$out"
-phase mark --release m1 --version v1.3.0 --head "$sha"
-check "BCKLG-1090: mark refuses a branch that moved after cut" "$([ "$rc" -eq 1 ] && ! has_ref refs/release-prepared/1.3.0 && echo 0 || echo 1)" "rc=$rc out=$out"
-phase check --release m1 --version v1.3.0
-check "BCKLG-1090: check without a head is wrong usage" "$([ "$rc" -eq 2 ] && echo 0 || echo 1)" "rc=$rc out=$out"
-phase mark --release m1 --version v1.3.0 --head 'HEAD; touch x'
-check "BCKLG-1090: a head that is not a commit hash is wrong usage" "$([ "$rc" -eq 2 ] && [ ! -e "$work/x" ] && echo 0 || echo 1)" "rc=$rc out=$out"
+tag_main v1.2.0
+main_commit cliff.toml '[git]' "chore: cliff (#80)"
+phase prepare --release m1 --version v1.3.0
+CLIFF_FAILS=1 phase publish --release m1 --version v1.3.0
+check "BCKLG-1090: when git-cliff fails nothing is tagged and no release is made" "$([ "$rc" -eq 1 ] && ! has_ref refs/tags/v1.3.0 && ! grep -q 'release create' "$GH_LOG" && has_ref refs/release-prepared/1.3.0 && echo 0 || echo 1)" "rc=$rc out=$out log=$(cat "$GH_LOG")"
+
+new_repo
+tag_main v1.2.0
+main_commit b.txt b "feat: b (#81)"
+phase prepare --release m1 --version v1.3.0
+phase publish --release m1 --version v1.3.0
+check "BCKLG-1090: without cliff.toml the notes are generated by GitHub, git-cliff is not asked" "$([ "$rc" -eq 0 ] && grep -q 'release create v1.3.0 .*--generate-notes' "$GH_LOG" && ! grep -q '^git-cliff' "$GH_LOG" && echo 0 || echo 1)" "rc=$rc log=$(cat "$GH_LOG")"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
