@@ -21,13 +21,17 @@
 set -euo pipefail
 
 command -v specify >/dev/null 2>&1 || {
-  echo "error: 'specify' CLI not found on PATH. Install spec-kit first." >&2; exit 2; }
+  echo "error: 'specify' CLI not found on PATH. Install spec-kit first." >&2
+  exit 2
+}
 
 # The version the kit is built with (KIT_VERSION of scripts/build-speckit-kit.sh).
 MIN_SPECKIT=1.4.5
 have=$(specify version 2>/dev/null | sed -n 's/.*CLI Version[^0-9]*\([0-9][0-9.]*\).*/\1/p')
 [[ -n "$have" && "$(printf '%s\n' "$MIN_SPECKIT" "$have" | sort -V | head -1)" == "$MIN_SPECKIT" ]] || {
-  echo "error: spec-kit $MIN_SPECKIT or later is required (found ${have:-unknown}); run 'specify self upgrade'." >&2; exit 2; }
+  echo "error: spec-kit $MIN_SPECKIT or later is required (found ${have:-unknown}); run 'specify self upgrade'." >&2
+  exit 2
+}
 
 FORCE_FLAG=""
 [[ "${1:-}" == "--force" ]] && FORCE_FLAG="--force"
@@ -61,8 +65,9 @@ fi
 # script on the first ✗). Collect failures and report them at the end instead.
 FAILED=()
 
-run_ext() {     # id  <add-args...>
-  local id="$1"; shift
+run_ext() { # id  <add-args...>
+  local id="$1"
+  shift
   local out rc=0
   # specify prompts "Untrusted Source — Continue? [y/N]" for external --from URLs.
   # Auto-answer y so the script is non-interactive.
@@ -72,7 +77,9 @@ run_ext() {     # id  <add-args...>
   elif echo "$out" | grep -q "already installed"; then
     echo "  –  $id (already installed; --force to reinstall)"
   else
-    echo "  ✗  $id"; echo "$out" | sed 's/^/      /'; FAILED+=("$id")
+    echo "  ✗  $id"
+    echo "$out" | sed 's/^/      /'
+    FAILED+=("$id")
   fi
 }
 
@@ -80,14 +87,14 @@ gh_zip() { echo "https://github.com/$1/archive/refs/tags/$2.zip"; }
 
 echo
 echo "==> Native extensions (catalog by name)"
-run_ext agent-context  agent-context
-run_ext bug            bug
-run_ext git            git
+run_ext agent-context agent-context
+run_ext bug bug
+run_ext git git
 
 echo
 echo "==> Community extensions (--from github archive)"
-run_ext worktrees  worktrees  --from "$(gh_zip dango85/spec-kit-worktree-parallel  v1.3.2)"
-run_ext harness    harness    --from "$(gh_zip formin/spec-kit-harness            v1.0.0)"
+run_ext worktrees worktrees --from "$(gh_zip dango85/spec-kit-worktree-parallel v1.3.2)"
+run_ext harness harness --from "$(gh_zip formin/spec-kit-harness v1.0.0)"
 # spectest + changelog: the original Quratulain-bilal v1.0.0 extensions are broken
 # (manifests fail `specify`'s validator, and commands read the spec from
 # .specify/spec.md instead of specs/<feature>/spec.md). We maintain fixed copies in
@@ -95,8 +102,8 @@ run_ext harness    harness    --from "$(gh_zip formin/spec-kit-harness          
 # temporary patch. Pinned tags below; bump when re-tagging a fork.
 #   https://github.com/jigarkhwar/spec-kit-spectest   (tag v1.1.0)
 #   https://github.com/jigarkhwar/spec-kit-changelog  (tag v1.2.0)
-run_ext spectest   spectest   --from "$(gh_zip jigarkhwar/spec-kit-spectest  v1.1.0)"
-run_ext changelog  changelog  --from "$(gh_zip jigarkhwar/spec-kit-changelog v1.2.0)"
+run_ext spectest spectest --from "$(gh_zip jigarkhwar/spec-kit-spectest v1.1.0)"
+run_ext changelog changelog --from "$(gh_zip jigarkhwar/spec-kit-changelog v1.2.0)"
 
 echo
 echo "==> Integrations (Claude Code default, Codex alongside)"
@@ -104,18 +111,21 @@ echo "==> Integrations (Claude Code default, Codex alongside)"
 # (.claude/skills for Claude Code, .agents/skills for Codex). Each integration
 # takes a turn as the default so both get every skill, and Claude Code ends as
 # the default. A turn rewrites the skills it lays, so the model pins run after.
-run_integration() {   # label  <integration-args...>
-  local label="$1"; shift
+run_integration() { # label  <integration-args...>
+  local label="$1"
+  shift
   local out rc=0
   out=$(specify integration "$@" 2>&1) || rc=$?
   if [[ $rc -eq 0 ]]; then
     echo "  ✓  $label"
   else
-    echo "  ✗  $label"; echo "$out" | sed 's/^/      /'; FAILED+=("$label")
+    echo "  ✗  $label"
+    echo "$out" | sed 's/^/      /'
+    FAILED+=("$label")
   fi
 }
-grep -q '"codex"' .specify/integration.json 2>/dev/null \
-  || run_integration "codex installed" install codex --script sh
+grep -q '"codex"' .specify/integration.json 2>/dev/null ||
+  run_integration "codex installed" install codex --script sh
 run_integration "codex skills" use codex
 run_integration "claude skills (default)" use claude
 
@@ -136,16 +146,16 @@ LIGHT_SKILLS=(tasks agent-context-update git-commit git-feature git-initialize
   worktrees-create worktrees-list worktrees-clean harness-init harness-status harness-report
   spectest-coverage)
 
-pin_model() {   # skill-suffix  model
+pin_model() { # skill-suffix  model
   local file=".claude/skills/speckit-$1/SKILL.md"
   [[ -f "$file" ]] || return 0
   awk -v model="$2" '
     NR == 1 && $0 == "---" { print; front = 1; next }
     front && /^model:/     { next }
     front && $0 == "---"   { print "model: " model; print; front = 0; next }
-    { print }' "$file" > "$file.tmp" && mv "$file.tmp" "$file"
+    { print }' "$file" >"$file.tmp" && mv "$file.tmp" "$file"
 }
-for skill in "${DEEP_SKILLS[@]}";  do pin_model "$skill" "$DEEP_MODEL";  done
+for skill in "${DEEP_SKILLS[@]}"; do pin_model "$skill" "$DEEP_MODEL"; done
 for skill in "${LIGHT_SKILLS[@]}"; do pin_model "$skill" "$LIGHT_MODEL"; done
 echo "  ✓  deep=$DEEP_MODEL (${#DEEP_SKILLS[@]} skills), light=$LIGHT_MODEL (${#LIGHT_SKILLS[@]} skills)"
 
@@ -165,18 +175,24 @@ BASH_HOOKS=(git/scripts/bash/create-new-feature-branch.sh git/scripts/bash/auto-
   agent-context/scripts/bash/update-agent-context.sh)
 SKIP_TEXT='skipped: SPECKIT_HOOKS=off, the automated run keeps its own branch, commits and working copy'
 GUARD_FAILED=()
-guard_hook() {   # file  guard-line: the guard is line 2, a guard of an earlier run is replaced
+guard_hook() { # file  guard-line: the guard is line 2, a guard of an earlier run is replaced
   local file=".specify/extensions/$1" tmp
-  [[ -f "$file" ]] || { echo "  ✗  $1 not found"; GUARD_FAILED+=("guard $1"); return 0; }
+  [[ -f "$file" ]] || {
+    echo "  ✗  $1 not found"
+    GUARD_FAILED+=("guard $1")
+    return 0
+  }
   [[ "$(sed -n 2p "$file")" == "$2" ]] && return 0
   tmp="$(mktemp "$file.XXXXXX")"
   # cp -p first, so the script keeps its mode; ENVIRON, so awk reads the guard without escapes.
-  if cp -p "$file" "$tmp" \
-     && GUARD="$2" awk 'NR == 1 { print; print ENVIRON["GUARD"]; next } NR == 2 && /SPECKIT_HOOKS/ { next } { print }' "$file" > "$tmp" \
-     && mv -f "$tmp" "$file"; then
+  if cp -p "$file" "$tmp" &&
+    GUARD="$2" awk 'NR == 1 { print; print ENVIRON["GUARD"]; next } NR == 2 && /SPECKIT_HOOKS/ { next } { print }' "$file" >"$tmp" &&
+    mv -f "$tmp" "$file"; then
     return 0
   fi
-  rm -f "$tmp"; echo "  ✗  $1: the guard was not written"; GUARD_FAILED+=("guard $1")
+  rm -f "$tmp"
+  echo "  ✗  $1: the guard was not written"
+  GUARD_FAILED+=("guard $1")
 }
 for hook in "${BASH_HOOKS[@]}"; do
   guard_hook "$hook" "if [ \"\${SPECKIT_HOOKS:-}\" = off ]; then echo '$SKIP_TEXT'; exit 0; fi"
@@ -185,12 +201,19 @@ done
 # resolves: the model then makes the worktree itself, by the command's fallback, past the guard. The
 # script is named by its path in the repository instead.
 for doc in .specify/extensions/worktrees/commands/speckit.worktrees.create.md \
-           .claude/skills/speckit-worktrees-create/SKILL.md .agents/skills/speckit-worktrees-create/SKILL.md; do
-  [[ -f "$doc" ]] || { echo "  ✗  $doc not found"; GUARD_FAILED+=("path $doc"); continue; }
-  sed 's#bash "$(dirname "$0")/../scripts/bash/create-worktree.sh"#bash .specify/extensions/worktrees/scripts/bash/create-worktree.sh#' "$doc" > "$doc.new" \
-    && cat "$doc.new" > "$doc" && rm -f "$doc.new"
-  grep -q 'bash \.specify/extensions/worktrees/scripts/bash/create-worktree\.sh' "$doc" \
-    || { echo "  ✗  $doc: the script's path was not set"; GUARD_FAILED+=("path $doc"); }
+  .claude/skills/speckit-worktrees-create/SKILL.md .agents/skills/speckit-worktrees-create/SKILL.md; do
+  [[ -f "$doc" ]] || {
+    echo "  ✗  $doc not found"
+    GUARD_FAILED+=("path $doc")
+    continue
+  }
+  sed 's#bash "$(dirname "$0")/../scripts/bash/create-worktree.sh"#bash .specify/extensions/worktrees/scripts/bash/create-worktree.sh#' "$doc" >"$doc.new" &&
+    cat "$doc.new" >"$doc" && rm -f "$doc.new"
+  grep -q 'bash \.specify/extensions/worktrees/scripts/bash/create-worktree\.sh' "$doc" ||
+    {
+      echo "  ✗  $doc: the script's path was not set"
+      GUARD_FAILED+=("path $doc")
+    }
 done
 if [[ ${#GUARD_FAILED[@]} -eq 0 ]]; then
   echo "  ✓  ${#BASH_HOOKS[@]} hook scripts guarded; the worktree command runs its script by its path"

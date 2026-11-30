@@ -19,9 +19,16 @@ script="$here/adopt.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-pass=0; fail=0
-ok()  { printf '  ✓ %s\n' "$1"; pass=$((pass + 1)); }
-bad() { printf '  ✗ %s\n     %s\n' "$1" "$2"; fail=$((fail + 1)); }
+pass=0
+fail=0
+ok() {
+  printf '  ✓ %s\n' "$1"
+  pass=$((pass + 1))
+}
+bad() {
+  printf '  ✗ %s\n     %s\n' "$1" "$2"
+  fail=$((fail + 1))
+}
 check() { # description, condition-exit-code, detail
   if [ "$2" -eq 0 ]; then ok "$1"; else bad "$1" "$3"; fi
 }
@@ -29,7 +36,7 @@ check() { # description, condition-exit-code, detail
 # ---- the fake template and the stub copier -----------------------------------------
 tpl="$tmp/template"
 mkdir -p "$tpl/scripts" "$tpl/.claude/hooks" "$tpl/.githooks" "$tpl/.github/workflows"
-cat > "$tpl/AGENTS.md.jinja" <<'EOF'
+cat >"$tpl/AGENTS.md.jinja" <<'EOF'
 # {{ project_name }} — Agent Guide
 
 ## Milestones (ALWAYS)
@@ -53,14 +60,15 @@ One label scheme for every repository.
 
 - One concern per PR.
 EOF
-printf '# {{ project_name }}\n' > "$tpl/CLAUDE.md.jinja"
+printf '# {{ project_name }}\n' >"$tpl/CLAUDE.md.jinja"
 for f in .githooks/post-checkout .githooks/post-checkout_test.sh; do
-  printf '#!/usr/bin/env bash\n# template %s\n' "$f" > "$tpl/$f"
+  printf '#!/usr/bin/env bash\n# template %s\n' "$f" >"$tpl/$f"
   chmod +x "$tpl/$f"
 done
 
-bin="$tmp/bin"; mkdir -p "$bin"
-cat > "$bin/copier" <<'STUB'
+bin="$tmp/bin"
+mkdir -p "$bin"
+cat >"$bin/copier" <<'STUB'
 #!/usr/bin/env bash
 # stub: copier copy ... <src> <dest> — renders AGENTS.md and CLAUDE.md the way the template would
 echo "copier $*" >> "${COPIER_LOG:?}"
@@ -72,14 +80,18 @@ STUB
 chmod +x "$bin/copier"
 
 new_repo() { # name — an empty repository directory
-  repo="$tmp/repo-$1"; rm -rf "$repo"; mkdir -p "$repo"
+  repo="$tmp/repo-$1"
+  rm -rf "$repo"
+  mkdir -p "$repo"
 }
 write() { # path, content — a file of the repository
-  mkdir -p "$(dirname "$repo/$1")"; printf '%s' "$2" > "$repo/$1"
+  mkdir -p "$(dirname "$repo/$1")"
+  printf '%s' "$2" >"$repo/$1"
 }
 run() { # adopt.sh arguments; sets $out and $rc
-  : > "$tmp/copier.log"
-  out="$(PATH="$bin:$PATH" TEMPLATE_DIR="$tpl" COPIER_LOG="$tmp/copier.log" bash "$script" "$@" 2>&1)"; rc=$?
+  : >"$tmp/copier.log"
+  out="$(PATH="$bin:$PATH" TEMPLATE_DIR="$tpl" COPIER_LOG="$tmp/copier.log" bash "$script" "$@" 2>&1)"
+  rc=$?
 }
 has() { grep -qF -- "$1" <<<"$out"; }
 snapshot() { (cd "$repo" && find . -type f | sort | xargs shasum 2>/dev/null); }
@@ -190,7 +202,8 @@ check "test-follows-hook: it says why" $(has 'skipped: .githooks/post-checkout_t
 
 new_repo test-follows-same
 write AGENTS.md $'# Mine\n\n## Commits & PRs\n'
-mkdir -p "$repo/.githooks"; cp "$tpl/.githooks/post-checkout" "$repo/.githooks/post-checkout"
+mkdir -p "$repo/.githooks"
+cp "$tpl/.githooks/post-checkout" "$repo/.githooks/post-checkout"
 run "$repo"
 check "test-follows-same: next to an identical hook the test is added" $([ -f "$repo/.githooks/post-checkout_test.sh" ] && echo 0 || echo 1) "out=$out"
 new_repo test-own
@@ -203,7 +216,8 @@ check "test-own: a test the repository has is kept, whatever the hook" $([ "$(ca
 # 8. a file identical to the template is reported as the same
 new_repo same
 write AGENTS.md $'# Mine\n\n## Commits & PRs\n'
-mkdir -p "$repo/.githooks"; cp "$tpl/.githooks/post-checkout" "$repo/.githooks/post-checkout"
+mkdir -p "$repo/.githooks"
+cp "$tpl/.githooks/post-checkout" "$repo/.githooks/post-checkout"
 run "$repo"
 check "same: an identical file is reported as the same" $(has 'kept: .githooks/post-checkout (same as the template)' && echo 0 || echo 1) "out=$out"
 
@@ -233,40 +247,55 @@ check "usage: a missing directory fails with 2" $([ "$rc" -eq 2 ] && echo 0 || e
 run --help
 check "usage: --help exits 0 and shows usage" $([ "$rc" -eq 0 ] && has 'Usage:' && echo 0 || echo 1) "rc=$rc out=$out"
 new_repo no-template
-out="$(PATH="$bin:$PATH" TEMPLATE_DIR="$tmp/nope" COPIER_LOG="$tmp/copier.log" bash "$script" "$repo" 2>&1)"; rc=$?
+out="$(PATH="$bin:$PATH" TEMPLATE_DIR="$tmp/nope" COPIER_LOG="$tmp/copier.log" bash "$script" "$repo" 2>&1)"
+rc=$?
 check "usage: a missing template directory fails with 2" $([ "$rc" -eq 2 ] && echo 0 || echo 1) "rc=$rc out=$out"
 
 # ---- --refresh: bring hook files and the section up to the current template, but only ----
 # ---- those that equal a released version of the template; a local variant is kept ---------
-tpl2="$tmp/tpl2"; mkdir -p "$tpl2/template/scripts" "$tpl2/template/.claude/hooks" "$tpl2/template/.githooks" "$tpl2/template/.github/workflows"
+tpl2="$tmp/tpl2"
+mkdir -p "$tpl2/template/scripts" "$tpl2/template/.claude/hooks" "$tpl2/template/.githooks" "$tpl2/template/.github/workflows"
 (
   cd "$tpl2" && git init -q . && git config user.email t@t && git config user.name t
   mk() { # version label, "labels" when that version has the Labels section — the template at that version
-    { printf '# {{ project_name }}\n\n## Feature milestones (ALWAYS)\n\nRule %s.\n\n' "$1"
+    {
+      printf '# {{ project_name }}\n\n## Feature milestones (ALWAYS)\n\nRule %s.\n\n' "$1"
       [ "${2:-}" != labels ] || printf '## Labels (ALWAYS)\n\nLabels %s.\n\n' "$1"
       printf '## Agents & Models (ALWAYS)\n\nModels %s.\n\n' "$1"
-      printf '## Commits & PRs\n'; } > template/AGENTS.md.jinja
+      printf '## Commits & PRs\n'
+    } >template/AGENTS.md.jinja
     mkdir -p template/.claude/agents
     for agent in deep-researcher infra-worker trivial-worker; do
-      printf 'model: model-%s\neffort: high\n' "$1" > "template/.claude/agents/$agent.md"
+      printf 'model: model-%s\neffort: high\n' "$1" >"template/.claude/agents/$agent.md"
     done
-    printf '# {{ project_name }}\n' > template/CLAUDE.md.jinja
+    printf '# {{ project_name }}\n' >template/CLAUDE.md.jinja
     for f in .githooks/post-checkout .githooks/post-checkout_test.sh; do
-      printf '#!/usr/bin/env bash\n# %s %s\n' "$f" "$1" > "template/$f"
+      printf '#!/usr/bin/env bash\n# %s %s\n' "$f" "$1" >"template/$f"
     done
   }
   mk zero
-  sed '/^## Agents & Models/,$d' template/AGENTS.md.jinja > without-models
+  sed '/^## Agents & Models/,$d' template/AGENTS.md.jinja >without-models
   mv without-models template/AGENTS.md.jinja
   rm -rf template/.claude/agents
-  git add -A; git commit -qm zero; git tag v0.0.1
-  mk one; git add -A; git commit -qm one; git tag v0.1.0
-  mk two labels; git add -A; git commit -qm two; git tag v0.2.0
-  mk three labels; git add -A; git commit -qm three
+  git add -A
+  git commit -qm zero
+  git tag v0.0.1
+  mk one
+  git add -A
+  git commit -qm one
+  git tag v0.1.0
+  mk two labels
+  git add -A
+  git commit -qm two
+  git tag v0.2.0
+  mk three labels
+  git add -A
+  git commit -qm three
 )
 run2() { # adopt.sh arguments against the template that has history
-  : > "$tmp/copier.log"
-  out="$(PATH="$bin:$PATH" TEMPLATE_DIR="$tpl2/template" COPIER_LOG="$tmp/copier.log" bash "$script" "$@" 2>&1)"; rc=$?
+  : >"$tmp/copier.log"
+  out="$(PATH="$bin:$PATH" TEMPLATE_DIR="$tpl2/template" COPIER_LOG="$tmp/copier.log" bash "$script" "$@" 2>&1)"
+  rc=$?
 }
 
 # Models and agent pins follow the same refresh contract as the hook files.
@@ -327,7 +356,8 @@ check "refresh: it is reported as a local variant" $(has 'kept: .githooks/post-c
 # R3. a file already equal to the current template is not touched
 new_repo refresh-current
 write AGENTS.md $'# Mine\n\n## Commits & PRs\n'
-mkdir -p "$repo/.githooks"; cp "$tpl2/template/.githooks/post-checkout" "$repo/.githooks/post-checkout"
+mkdir -p "$repo/.githooks"
+cp "$tpl2/template/.githooks/post-checkout" "$repo/.githooks/post-checkout"
 run2 --refresh "$repo"
 check "refresh: a current file is reported as the same" $(has 'kept: .githooks/post-checkout (same as the template)' && echo 0 || echo 1) "out=$out"
 
@@ -397,9 +427,12 @@ check "refresh-nogit: a template without history is refused" $([ "$rc" -eq 2 ] &
 # ---- --speckit: the Spec Kit kit of the template, byte for byte --------------------------
 # A second fake template, with a kit: two skills, a script, the manifest, the constitution's
 # starting point and the three files that go with the kit.
-tplk="$tmp/template-kit"; rm -rf "$tplk"; cp -R "$tpl" "$tplk"
+tplk="$tmp/template-kit"
+rm -rf "$tplk"
+cp -R "$tpl" "$tplk"
 mkkit() { # path, content — a file of the fake kit
-  mkdir -p "$(dirname "$tplk/$1")"; printf '%s' "$2" > "$tplk/$1"
+  mkdir -p "$(dirname "$tplk/$1")"
+  printf '%s' "$2" >"$tplk/$1"
 }
 mkkit .claude/skills/speckit-plan/SKILL.md $'plan skill v2\n'
 mkkit .agents/skills/speckit-plan/SKILL.md $'plan skill for codex v2\n'
@@ -408,16 +441,17 @@ mkkit .specify/extensions.yml $'hooks: {}\n'
 mkkit .specify/memory/constitution.md $'# [PROJECT_NAME] Constitution\n'
 mkkit .specify/memory/.constitution-template.json $'{"source": "core"}\n'
 chmod +x "$tplk/.specify/scripts/bash/common.sh"
-( cd "$tplk" && shasum -a 256 .claude/skills/speckit-plan/SKILL.md .agents/skills/speckit-plan/SKILL.md \
-    .specify/scripts/bash/common.sh .specify/extensions.yml > .specify/speckit-kit.sha256 )
+(cd "$tplk" && shasum -a 256 .claude/skills/speckit-plan/SKILL.md .agents/skills/speckit-plan/SKILL.md \
+  .specify/scripts/bash/common.sh .specify/extensions.yml >.specify/speckit-kit.sha256)
 mkkit scripts/check-speckit.sh $'#!/usr/bin/env bash\n# check-speckit\n'
 mkkit scripts/check-speckit_test.sh $'#!/usr/bin/env bash\n# check-speckit test\n'
 mkkit .github/workflows/speckit.yml $'name: speckit\n'
 run3() { # adopt.sh arguments against the template with a kit; sets $out and $rc
-  out="$(PATH="$bin:$PATH" TEMPLATE_DIR="$tplk" COPIER_LOG="$tmp/copier.log" bash "$script" "$@" 2>&1)"; rc=$?
+  out="$(PATH="$bin:$PATH" TEMPLATE_DIR="$tplk" COPIER_LOG="$tmp/copier.log" bash "$script" "$@" 2>&1)"
+  rc=$?
 }
 kit_ok() { # the kit of $repo is the fake template's
-  ( cd "$repo" && shasum -a 256 -c .specify/speckit-kit.sha256 >/dev/null 2>&1 )
+  (cd "$repo" && shasum -a 256 -c .specify/speckit-kit.sha256 >/dev/null 2>&1)
 }
 
 # K1. a repository without Spec Kit gets the kit, the manifest, the check and its workflow
@@ -516,7 +550,8 @@ write .gitignore $'target/\n__pycache__/\n.idea/\n'
 run3 --speckit "$repo"
 check "kit-ignore: the CLI's state and __pycache__ are ignored" $(grep -qxF '.specify/extensions/.registry' "$repo/.gitignore" && grep -qxF '.specify/integrations/*.manifest.json' "$repo/.gitignore" && echo 0 || echo 1) "$(cat "$repo/.gitignore")"
 check "kit-ignore: a line that was there is not repeated and the others are kept" $([ "$(grep -cxF '__pycache__/' "$repo/.gitignore")" = 1 ] && grep -qxF 'target/' "$repo/.gitignore" && grep -qxF '.idea/' "$repo/.gitignore" && echo 0 || echo 1) "$(cat "$repo/.gitignore")"
-before=$(snapshot); run3 --speckit "$repo"
+before=$(snapshot)
+run3 --speckit "$repo"
 check "kit-ignore: a second run adds nothing" $([ "$(snapshot)" = "$before" ] && echo 0 || echo 1) "$(cat "$repo/.gitignore")"
 new_repo kit-ignore-none
 write AGENTS.md $'# Mine\n'
@@ -528,10 +563,12 @@ run3 --dry-run --speckit "$repo"
 check "kit-ignore: --dry-run writes no .gitignore" $([ ! -e "$repo/.gitignore" ] && has '.gitignore' && echo 0 || echo 1) "out=$out"
 
 # K9. --overlay: a layer's skills go over the kit's, with their manifest; --speckit alone takes them away
-lay="$tmp/layers/over"; rm -rf "$lay"; mkdir -p "$lay/.claude/skills/speckit-plan" "$lay/.agents/skills/speckit-plan" "$lay/.specify"
-printf 'plan skill with a layer\n' > "$lay/.claude/skills/speckit-plan/SKILL.md"
-printf 'plan skill for codex with a layer\n' > "$lay/.agents/skills/speckit-plan/SKILL.md"
-( cd "$lay" && shasum -a 256 .agents/skills/speckit-plan/SKILL.md .claude/skills/speckit-plan/SKILL.md > .specify/speckit-overlay.sha256 )
+lay="$tmp/layers/over"
+rm -rf "$lay"
+mkdir -p "$lay/.claude/skills/speckit-plan" "$lay/.agents/skills/speckit-plan" "$lay/.specify"
+printf 'plan skill with a layer\n' >"$lay/.claude/skills/speckit-plan/SKILL.md"
+printf 'plan skill for codex with a layer\n' >"$lay/.agents/skills/speckit-plan/SKILL.md"
+(cd "$lay" && shasum -a 256 .agents/skills/speckit-plan/SKILL.md .claude/skills/speckit-plan/SKILL.md >.specify/speckit-overlay.sha256)
 new_repo layer-fresh
 write AGENTS.md $'# Mine\n'
 run3 --speckit --overlay over "$repo"
@@ -540,7 +577,8 @@ check "layer: the layer's skills are there, for both integrations" $([ "$(cat "$
 check "layer: the rest of the kit is the template's" $([ "$(cat "$repo/.specify/extensions.yml")" = 'hooks: {}' ] && echo 0 || echo 1) "out=$out"
 check "layer: the overlay manifest is there" $(cmp -s "$lay/.specify/speckit-overlay.sha256" "$repo/.specify/speckit-overlay.sha256" && echo 0 || echo 1) "out=$out"
 check "layer: a layer file is counted once, as added" $(grep -q '^kit: 11 added, 0 updated' <<<"$out" && echo 0 || echo 1) "out=$out"
-before=$(snapshot); run3 --speckit --overlay over "$repo"
+before=$(snapshot)
+run3 --speckit --overlay over "$repo"
 check "layer: a second run changes nothing" $([ "$(snapshot)" = "$before" ] && grep -q '0 added, 0 updated, 0 removed' <<<"$out" && echo 0 || echo 1) "out=$out"
 write .claude/skills/speckit-plan/SKILL.md $'edited here\n'
 run3 --speckit --overlay over "$repo"
@@ -555,12 +593,14 @@ run3 --overlay over "$repo"
 check "layer: --overlay without --speckit is refused" $([ "$rc" -eq 2 ] && has 'goes with --speckit' && echo 0 || echo 1) "rc=$rc out=$out"
 run3 --speckit --overlay nosuch "$repo"
 check "layer: an unknown layer is refused" $([ "$rc" -eq 2 ] && has 'no layer' && echo 0 || echo 1) "rc=$rc out=$out"
-mkdir -p "$tmp/layers/stray/.specify"; printf '%s  %s\n' "$(printf x | shasum -a 256 | cut -d' ' -f1)" .claude/skills/speckit-new/SKILL.md > "$tmp/layers/stray/.specify/speckit-overlay.sha256"
+mkdir -p "$tmp/layers/stray/.specify"
+printf '%s  %s\n' "$(printf x | shasum -a 256 | cut -d' ' -f1)" .claude/skills/speckit-new/SKILL.md >"$tmp/layers/stray/.specify/speckit-overlay.sha256"
 run3 --speckit --overlay stray "$repo"
 check "layer: a layer that replaces a file the kit lacks is refused" $([ "$rc" -eq 2 ] && has 'does not have' && echo 0 || echo 1) "rc=$rc out=$out"
 run3 --speckit --overlay .. "$repo"
 check "layer: '..' is refused as a name" $([ "$rc" -eq 2 ] && has 'needs the name' && echo 0 || echo 1) "rc=$rc out=$out"
-cp -R "$lay" "$tmp/layers/drift"; printf 'edited after the build\n' > "$tmp/layers/drift/.claude/skills/speckit-plan/SKILL.md"
+cp -R "$lay" "$tmp/layers/drift"
+printf 'edited after the build\n' >"$tmp/layers/drift/.claude/skills/speckit-plan/SKILL.md"
 run3 --speckit --overlay drift "$repo"
 check "layer: a layer file that is not what its manifest lists is refused" $([ "$rc" -eq 2 ] && has 'not what the layer' && echo 0 || echo 1) "rc=$rc out=$out"
 run3 --speckit --overlay '../x' "$repo"
