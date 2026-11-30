@@ -28,25 +28,52 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
-TARGET="" ; ORG="" ; NAME="" ; TAGLINE="" ; DO_SPECKIT=0 ; DO_GIT=0 ; FORCE=0
+TARGET=""
+ORG=""
+NAME=""
+TAGLINE=""
+DO_SPECKIT=0
+DO_GIT=0
+FORCE=0
 while [ $# -gt 0 ]; do
   case "$1" in
-    --org)     shift; ORG="${1:-}" ;;
-    --name)    shift; NAME="${1:-}" ;;
-    --tagline) shift; TAGLINE="${1:-}" ;;
+    --org)
+      shift
+      ORG="${1:-}"
+      ;;
+    --name)
+      shift
+      NAME="${1:-}"
+      ;;
+    --tagline)
+      shift
+      TAGLINE="${1:-}"
+      ;;
     --speckit) DO_SPECKIT=1 ;;
-    --git)     DO_GIT=1 ;;
-    --force)   FORCE=1 ;;
-    -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
-    -*)        echo "error: unknown flag '$1'" >&2; exit 2 ;;
-    *)         [ -z "$TARGET" ] && TARGET="$1" || { echo "error: unexpected arg '$1'" >&2; exit 2; } ;;
+    --git) DO_GIT=1 ;;
+    --force) FORCE=1 ;;
+    -h | --help)
+      sed -n '2,30p' "$0"
+      exit 0
+      ;;
+    -*)
+      echo "error: unknown flag '$1'" >&2
+      exit 2
+      ;;
+    *) [ -z "$TARGET" ] && TARGET="$1" || {
+      echo "error: unexpected arg '$1'" >&2
+      exit 2
+    } ;;
   esac
   shift
 done
 
-[ -n "$TARGET" ] || { echo "error: target dir required. See --help." >&2; exit 2; }
-[ -n "$NAME" ]   || NAME="$(basename "$TARGET")"
-[ -n "$ORG" ]    || ORG="<owner>/<repo>"
+[ -n "$TARGET" ] || {
+  echo "error: target dir required. See --help." >&2
+  exit 2
+}
+[ -n "$NAME" ] || NAME="$(basename "$TARGET")"
+[ -n "$ORG" ] || ORG="<owner>/<repo>"
 [ -n "$TAGLINE" ] || TAGLINE="<one-line description of the project — what it is, who consumes it, what is compatibility-sensitive>"
 
 mkdir -p "$TARGET"
@@ -57,7 +84,8 @@ echo "==> Scaffolding into: $TARGET"
 copy() {
   local src="$1" dst="$TARGET/$2"
   if [ -e "$dst" ] && [ "$FORCE" -ne 1 ]; then
-    echo "  – skip (exists): $2   (use --force to overwrite)"; return 0
+    echo "  – skip (exists): $2   (use --force to overwrite)"
+    return 0
   fi
   mkdir -p "$(dirname "$dst")"
   cp "$src" "$dst"
@@ -72,24 +100,24 @@ if [ -e "$agents_dst" ] && [ "$FORCE" -ne 1 ]; then
   echo "  – skip (exists): AGENTS.md   (use --force to overwrite)"
 else
   sed -e "s|{{ORG_REPO}}|$ORG|g" \
-      -e "s|{{PROJECT_NAME}}|$NAME|g" \
-      -e "s|{{PROJECT_TAGLINE}}|$TAGLINE|g" \
-      "$HERE/templates/AGENTS.md" > "$agents_dst"
+    -e "s|{{PROJECT_NAME}}|$NAME|g" \
+    -e "s|{{PROJECT_TAGLINE}}|$TAGLINE|g" \
+    "$HERE/templates/AGENTS.md" >"$agents_dst"
   echo "  + AGENTS.md (filled: name, tagline, org/repo; other {{...}} left as TODO)"
 fi
 
-copy "$HERE/templates/CLAUDE.md"            "CLAUDE.md"
+copy "$HERE/templates/CLAUDE.md" "CLAUDE.md"
 copy "$HERE/templates/claude-settings.json" ".claude/settings.json"
-copy "$HERE/templates/gitignore"            ".gitignore"
-copy "$HERE/hooks/post-checkout"            ".githooks/post-checkout"
-copy "$HERE/hooks/post-checkout_test.sh"    ".githooks/post-checkout_test.sh"
-copy "$HERE/setup-speckit.sh"               "setup-speckit.sh"
+copy "$HERE/templates/gitignore" ".gitignore"
+copy "$HERE/hooks/post-checkout" ".githooks/post-checkout"
+copy "$HERE/hooks/post-checkout_test.sh" ".githooks/post-checkout_test.sh"
+copy "$HERE/setup-speckit.sh" "setup-speckit.sh"
 copy "$HERE/.claude/agents/deep-researcher.md" ".claude/agents/deep-researcher.md"
-copy "$HERE/.claude/agents/infra-worker.md"    ".claude/agents/infra-worker.md"
-copy "$HERE/.claude/agents/trivial-worker.md"  ".claude/agents/trivial-worker.md"
+copy "$HERE/.claude/agents/infra-worker.md" ".claude/agents/infra-worker.md"
+copy "$HERE/.claude/agents/trivial-worker.md" ".claude/agents/trivial-worker.md"
 
 chmod +x "$TARGET/.githooks/post-checkout" "$TARGET/.githooks/post-checkout_test.sh" \
-         "$TARGET/setup-speckit.sh" 2>/dev/null || true
+  "$TARGET/setup-speckit.sh" 2>/dev/null || true
 # post-checkout is inert until git is pointed at it, and that is per-clone config
 # rather than a file, so it cannot be scaffolded — say so instead of leaving a
 # hook nobody knows to enable.
@@ -99,20 +127,20 @@ echo "      git config core.hooksPath .githooks"
 echo "    Without it .githooks/post-checkout never runs."
 
 # keep spec-kit dirs from being empty in git
-[ -e "$TARGET/specs/.gitkeep" ]    || : > "$TARGET/specs/.gitkeep"
+[ -e "$TARGET/specs/.gitkeep" ] || : >"$TARGET/specs/.gitkeep"
 
 if [ "$DO_SPECKIT" -eq 1 ]; then
   echo "==> Installing spec-kit extensions"
-  ( cd "$TARGET" && bash setup-speckit.sh ) || echo "  ! setup-speckit reported failures (see speckit-install.log)"
+  (cd "$TARGET" && bash setup-speckit.sh) || echo "  ! setup-speckit reported failures (see speckit-install.log)"
 fi
 
 if [ "$DO_GIT" -eq 1 ]; then
   echo "==> git init + initial commit"
-  ( cd "$TARGET" \
-    && git init -q \
-    && git add -A \
-    && git commit -q -m "chore: scaffold project (spec-kit + process)" \
-    && echo "  + initial commit on $(git branch --show-current)" )
+  (cd "$TARGET" &&
+    git init -q &&
+    git add -A &&
+    git commit -q -m "chore: scaffold project (spec-kit + process)" &&
+    echo "  + initial commit on $(git branch --show-current)")
 fi
 
 cat <<EOF

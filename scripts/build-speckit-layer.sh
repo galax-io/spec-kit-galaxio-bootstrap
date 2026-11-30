@@ -61,83 +61,175 @@ templates() {
 # the kit skill's command: `name: "speckit-implement"` is marked «## Before you implement», «## After you implement».
 compose() {
   local kit="$1" cli="$2" out="$3" preset="$4" verb kb cb before after pbefore pafter
-  [ "$(frontmatter "$kit" | wc -l)" -ge 2 ] || { echo "error: $kit has no frontmatter" >&2; return 1; }
+  [ "$(frontmatter "$kit" | wc -l)" -ge 2 ] || {
+    echo "error: $kit has no frontmatter" >&2
+    return 1
+  }
   verb="$(frontmatter "$kit" | sed -n 's/^name: *"\{0,1\}speckit-\([^"]*\)"\{0,1\} *$/\1/p')"
-  [ -n "$verb" ] || { echo "error: $kit names no speckit command" >&2; return 1; }
-  kb="$(body "$kit")"; cb="$(body "$cli")"
-  [ -n "$kb" ] || { echo "error: $kit has no body" >&2; return 1; }
-  [[ "$cb" == *"$kb"* ]] || { echo "error: the CLI's skill does not hold the kit's command whole (a new Spec Kit version? the preset needs a new text)" >&2; return 1; }
-  before="${cb%%"$kb"*}"; after="${cb#*"$kb"}"
-  [[ "$before" == *"## Before you $verb"* ]] || { echo "error: the preset's text is not before the kit's command" >&2; return 1; }
-  [[ "$after" == *"## After you $verb"* ]] || { echo "error: the preset's text is not after the kit's command" >&2; return 1; }
+  [ -n "$verb" ] || {
+    echo "error: $kit names no speckit command" >&2
+    return 1
+  }
+  kb="$(body "$kit")"
+  cb="$(body "$cli")"
+  [ -n "$kb" ] || {
+    echo "error: $kit has no body" >&2
+    return 1
+  }
+  [[ "$cb" == *"$kb"* ]] || {
+    echo "error: the CLI's skill does not hold the kit's command whole (a new Spec Kit version? the preset needs a new text)" >&2
+    return 1
+  }
+  before="${cb%%"$kb"*}"
+  after="${cb#*"$kb"}"
+  [[ "$before" == *"## Before you $verb"* ]] || {
+    echo "error: the preset's text is not before the kit's command" >&2
+    return 1
+  }
+  [[ "$after" == *"## After you $verb"* ]] || {
+    echo "error: the preset's text is not after the kit's command" >&2
+    return 1
+  }
   # The CLI adds a heading before the preset's text; whatever else it adds, or whatever of the preset it loses, fails.
-  pbefore="$(sed '/{CORE_TEMPLATE}/,$d' "$preset" | squeeze)"; pafter="$(sed '1,/{CORE_TEMPLATE}/d' "$preset" | squeeze)"
-  [ -n "$pbefore" ] && [ -n "$pafter" ] || { echo "error: $preset has no text before and after {CORE_TEMPLATE}" >&2; return 1; }
-  before="$(printf '%s' "$before" | squeeze)"; after="$(printf '%s' "$after" | squeeze)"
-  [[ "$before" == *"$pbefore" ]] || { echo "error: the text before the kit's command is not the preset's" >&2; return 1; }
-  [ "$after" = "$pafter" ] || { echo "error: the text after the kit's command is not the preset's" >&2; return 1; }
+  pbefore="$(sed '/{CORE_TEMPLATE}/,$d' "$preset" | squeeze)"
+  pafter="$(sed '1,/{CORE_TEMPLATE}/d' "$preset" | squeeze)"
+  [ -n "$pbefore" ] && [ -n "$pafter" ] || {
+    echo "error: $preset has no text before and after {CORE_TEMPLATE}" >&2
+    return 1
+  }
+  before="$(printf '%s' "$before" | squeeze)"
+  after="$(printf '%s' "$after" | squeeze)"
+  [[ "$before" == *"$pbefore" ]] || {
+    echo "error: the text before the kit's command is not the preset's" >&2
+    return 1
+  }
+  [ "$after" = "$pafter" ] || {
+    echo "error: the text after the kit's command is not the preset's" >&2
+    return 1
+  }
   mkdir -p "$(dirname "$out")"
-  { frontmatter "$kit"; echo; printf '%s\n' "$cb"; } > "$out"
+  {
+    frontmatter "$kit"
+    echo
+    printf '%s\n' "$cb"
+  } >"$out"
 }
 
 mode=write
 case "${1:-}" in
-  --compose) [ $# -eq 5 ] || { echo "error: --compose takes <kit-skill> <cli-skill> <out> <preset-command>" >&2; exit 2; }; compose "$2" "$3" "$4" "$5"; exit ;;
-  --check) mode=check; shift ;;
-  --help|-h) sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
-  -*) echo "error: unknown argument '$1'" >&2; exit 2 ;;
+  --compose)
+    [ $# -eq 5 ] || {
+      echo "error: --compose takes <kit-skill> <cli-skill> <out> <preset-command>" >&2
+      exit 2
+    }
+    compose "$2" "$3" "$4" "$5"
+    exit
+    ;;
+  --check)
+    mode=check
+    shift
+    ;;
+  --help | -h)
+    sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    exit 0
+    ;;
+  -*)
+    echo "error: unknown argument '$1'" >&2
+    exit 2
+    ;;
 esac
 name="${1:-}"
-[[ "$name" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] && [ -d "$root/presets/$name" ] || { echo "error: no preset '${name}' under presets/" >&2; exit 2; }
-[ $# -eq 1 ] || { echo "error: one preset name" >&2; exit 2; }
+[[ "$name" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] && [ -d "$root/presets/$name" ] || {
+  echo "error: no preset '${name}' under presets/" >&2
+  exit 2
+}
+[ $# -eq 1 ] || {
+  echo "error: one preset name" >&2
+  exit 2
+}
 
 # The commands to build: "<name> <file>", read from the preset before the CLI is asked for anything.
 preset="$root/presets/$name"
-[ -f "$preset/preset.yml" ] || { echo "error: presets/$name has no preset.yml" >&2; exit 1; }
+[ -f "$preset/preset.yml" ] || {
+  echo "error: presets/$name has no preset.yml" >&2
+  exit 1
+}
 commands=""
 while read -r type command file strategy; do
-  [ "$type" != - ] && [ "$command" != - ] && [ "$file" != - ] || { echo "error: presets/$name/preset.yml: cannot read the template '$command' (type $type, file $file)" >&2; exit 1; }
+  [ "$type" != - ] && [ "$command" != - ] && [ "$file" != - ] || {
+    echo "error: presets/$name/preset.yml: cannot read the template '$command' (type $type, file $file)" >&2
+    exit 1
+  }
   [ "$strategy" = wrap ] || continue
-  [ "$type" = command ] || { echo "error: presets/$name wraps the $type '$command'; only a command is wrapped" >&2; exit 1; }
-  [[ "$command" =~ ^speckit\.[a-z0-9][a-z0-9.-]*$ ]] || { echo "error: presets/$name wraps '$command', which is not a speckit command" >&2; exit 1; }
-  [[ "$file" != /* && "$file" != *..* ]] || { echo "error: presets/$name: $file is not a file of the preset" >&2; exit 1; }
-  [ -f "$preset/$file" ] || { echo "error: presets/$name has no $file for $command" >&2; exit 1; }
+  [ "$type" = command ] || {
+    echo "error: presets/$name wraps the $type '$command'; only a command is wrapped" >&2
+    exit 1
+  }
+  [[ "$command" =~ ^speckit\.[a-z0-9][a-z0-9.-]*$ ]] || {
+    echo "error: presets/$name wraps '$command', which is not a speckit command" >&2
+    exit 1
+  }
+  [[ "$file" != /* && "$file" != *..* ]] || {
+    echo "error: presets/$name: $file is not a file of the preset" >&2
+    exit 1
+  }
+  [ -f "$preset/$file" ] || {
+    echo "error: presets/$name has no $file for $command" >&2
+    exit 1
+  }
   commands+="$command $file"$'\n'
 done < <(templates "$preset/preset.yml")
-[ -n "$commands" ] || { echo "error: presets/$name wraps no command (no template with strategy: \"wrap\")" >&2; exit 1; }
+[ -n "$commands" ] || {
+  echo "error: presets/$name wraps no command (no template with strategy: \"wrap\")" >&2
+  exit 1
+}
 
 KIT_VERSION="$(sed -n 's/^KIT_VERSION=//p' "$here/build-speckit-kit.sh")"
-command -v specify >/dev/null 2>&1 || { echo "error: 'specify' not found on PATH (uv tool install specify-cli --force --from git+https://github.com/github/spec-kit.git@v$KIT_VERSION)" >&2; exit 2; }
+command -v specify >/dev/null 2>&1 || {
+  echo "error: 'specify' not found on PATH (uv tool install specify-cli --force --from git+https://github.com/github/spec-kit.git@v$KIT_VERSION)" >&2
+  exit 2
+}
 have="$(specify version 2>/dev/null | sed -n 's/.*CLI Version[^0-9]*\([0-9][0-9.]*\).*/\1/p')"
-[ "$have" = "$KIT_VERSION" ] || { echo "error: the layer is built by Spec Kit $KIT_VERSION, found ${have:-unknown}" >&2; exit 2; }
+[ "$have" = "$KIT_VERSION" ] || {
+  echo "error: the layer is built by Spec Kit $KIT_VERSION, found ${have:-unknown}" >&2
+  exit 2
+}
 
-stage="$(mktemp -d)"; log="$(mktemp)"
+stage="$(mktemp -d)"
+log="$(mktemp)"
 trap 'rm -rf "$stage" "$log"' EXIT
 
 for pair in claude:.claude codex:.agents; do
-  integration="${pair%%:*}"; dir="${pair#*:}"
+  integration="${pair%%:*}"
+  dir="${pair#*:}"
   work="$stage/work-$integration"
   mkdir -p "$work"
   tar -cf - -C "$template" .claude/skills .agents/skills .specify | tar -xf - -C "$work"
-  if ! ( cd "$work" && git init -q && specify integration use "$integration" && specify preset add --dev "$preset" ) >"$log" 2>&1; then
-    tail -30 "$log" >&2; echo "error: the CLI could not install the preset for $integration" >&2; exit 1
+  if ! (cd "$work" && git init -q && specify integration use "$integration" && specify preset add --dev "$preset") >"$log" 2>&1; then
+    tail -30 "$log" >&2
+    echo "error: the CLI could not install the preset for $integration" >&2
+    exit 1
   fi
   while read -r command file; do
     skill="$dir/skills/${command//./-}/SKILL.md"
     compose "$template/$skill" "$work/$skill" "$stage/layer/$skill" "$preset/$file" || exit 1
-  done <<< "${commands%$'\n'}"
+  done <<<"${commands%$'\n'}"
 done
 
-( cd "$stage/layer" && mkdir -p .specify \
-  && find .agents .claude -name SKILL.md | LC_ALL=C sort | while read -r f; do sha256 "$f"; done > "$OVERLAY" )
+(cd "$stage/layer" && mkdir -p .specify &&
+  find .agents .claude -name SKILL.md | LC_ALL=C sort | while read -r f; do sha256 "$f"; done >"$OVERLAY")
 
 target="$root/layers/$name"
 if [ "$mode" = check ]; then
-  if diff -rq "$stage/layer" "$target" >"$log" 2>&1; then echo "layers/$name holds the layer Spec Kit $KIT_VERSION generates"; exit 0; fi
+  if diff -rq "$stage/layer" "$target" >"$log" 2>&1; then
+    echo "layers/$name holds the layer Spec Kit $KIT_VERSION generates"
+    exit 0
+  fi
   head -20 "$log" >&2
   echo "error: layers/$name is not the layer Spec Kit $KIT_VERSION generates; run scripts/build-speckit-layer.sh $name" >&2
   exit 1
 fi
-rm -rf "${target:?}"; mkdir -p "$target"
+rm -rf "${target:?}"
+mkdir -p "$target"
 tar -cf - -C "$stage/layer" . | tar -xf - -C "$target"
 echo "layer: $(grep -c . "$target/$OVERLAY") files in layers/$name (Spec Kit $KIT_VERSION)"

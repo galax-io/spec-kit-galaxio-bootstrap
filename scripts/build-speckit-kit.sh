@@ -45,24 +45,38 @@ OWN=".specify/memory/"
 
 mode=write
 case "${1:-}" in
-  "")      ;;
+  "") ;;
   --check) mode=check ;;
-  --help|-h) sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
-  *) echo "error: unknown argument '$1'" >&2; exit 2 ;;
+  --help | -h)
+    sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    exit 0
+    ;;
+  *)
+    echo "error: unknown argument '$1'" >&2
+    exit 2
+    ;;
 esac
 
-command -v specify >/dev/null 2>&1 || { echo "error: 'specify' not found on PATH (uv tool install specify-cli --force --from git+https://github.com/github/spec-kit.git@v$KIT_VERSION)" >&2; exit 2; }
+command -v specify >/dev/null 2>&1 || {
+  echo "error: 'specify' not found on PATH (uv tool install specify-cli --force --from git+https://github.com/github/spec-kit.git@v$KIT_VERSION)" >&2
+  exit 2
+}
 have="$(specify version 2>/dev/null | sed -n 's/.*CLI Version[^0-9]*\([0-9][0-9.]*\).*/\1/p')"
-[ "$have" = "$KIT_VERSION" ] || { echo "error: the kit is built by Spec Kit $KIT_VERSION, found ${have:-unknown}" >&2; exit 2; }
+[ "$have" = "$KIT_VERSION" ] || {
+  echo "error: the kit is built by Spec Kit $KIT_VERSION, found ${have:-unknown}" >&2
+  exit 2
+}
 
 if command -v sha256sum >/dev/null 2>&1; then sha256() { sha256sum "$@"; }; else sha256() { shasum -a 256 "$@"; }; fi
 
-work="$(mktemp -d)"; stage="$(mktemp -d)"; log="$(mktemp)"
+work="$(mktemp -d)"
+stage="$(mktemp -d)"
+log="$(mktemp)"
 trap 'rm -rf "$work" "$stage" "$log"' EXIT
 
 # 1. Install into an empty project; setup-speckit.sh writes its log next to itself.
 cp "$root/setup-speckit.sh" "$work/"
-if ! ( cd "$work" && git init -q && bash setup-speckit.sh ) >"$log" 2>&1; then
+if ! (cd "$work" && git init -q && bash setup-speckit.sh) >"$log" 2>&1; then
   tail -40 "$log" >&2
   echo "error: setup-speckit.sh failed" >&2
   exit 1
@@ -71,16 +85,16 @@ rm -f "$work/setup-speckit.sh" "$work/speckit-install.log"
 
 # 2. The files of the kit.
 list="$work/.kit-files"
-( cd "$work" && find .claude/skills .agents/skills .specify -type f \
-    ! -path '*/__pycache__/*' ! -name '*.pyc' \
-    ! -path '.specify/extensions/.registry' \
-    ! -path '.specify/extensions/.cache/*' \
-    ! -path '.specify/extensions/.backup/*' \
-    ! -path '.specify/presets/.registry' \
-    ! -path '.specify/integrations/*.manifest.json' \
-    ! -path '.specify/workflows/workflow-registry.json' \
-    ! -path '.specify/feature.json' \
-  | LC_ALL=C sort ) > "$list"
+(cd "$work" && find .claude/skills .agents/skills .specify -type f \
+  ! -path '*/__pycache__/*' ! -name '*.pyc' \
+  ! -path '.specify/extensions/.registry' \
+  ! -path '.specify/extensions/.cache/*' \
+  ! -path '.specify/extensions/.backup/*' \
+  ! -path '.specify/presets/.registry' \
+  ! -path '.specify/integrations/*.manifest.json' \
+  ! -path '.specify/workflows/workflow-registry.json' \
+  ! -path '.specify/feature.json' |
+  LC_ALL=C sort) >"$list"
 tar -cf - -C "$work" -T "$list" | tar -xf - -C "$stage"
 
 # The scripts a Spec Kit install makes executable, by the CLI's own rule (ensure_executable_scripts):
@@ -88,32 +102,38 @@ tar -cf - -C "$work" -T "$list" | tar -xf - -C "$stage"
 # path, so the kit holds them executable, whatever mode a later step of the install left.
 scripts="$work/.kit-scripts"
 while IFS= read -r f; do
-  case "$f" in .specify/scripts/*.sh|.specify/extensions/*.sh) ;; *) continue ;; esac
+  case "$f" in .specify/scripts/*.sh | .specify/extensions/*.sh) ;; *) continue ;; esac
   [ "$(head -c 2 "$stage/$f")" = '#!' ] || continue
   chmod +x "$stage/$f"
   printf '%s\n' "$f"
-done < "$list" > "$scripts"
+done <"$list" >"$scripts"
 
 # 3. The manifest: every file but the repository's own.
-( cd "$stage" && grep -vF "$OWN" "$list" | while IFS= read -r f; do sha256 "$f"; done ) > "$stage/$MANIFEST"
+(cd "$stage" && grep -vF "$OWN" "$list" | while IFS= read -r f; do sha256 "$f"; done) >"$stage/$MANIFEST"
 
 # 4. Write, or compare.
 kit_dirs=(.claude/skills .agents/skills .specify)
 if [ "$mode" = check ]; then
   rc=0
   for d in "${kit_dirs[@]}"; do
-    diff -rq "$stage/$d" "$template/$d" >"$log" 2>&1 || { rc=1; head -20 "$log" >&2; }
+    diff -rq "$stage/$d" "$template/$d" >"$log" 2>&1 || {
+      rc=1
+      head -20 "$log" >&2
+    }
   done
   # diff compares bytes only; the mode a repository gets is the one git holds.
-  git -C "$template" rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "error: $template is not in a git work tree, so the modes of its scripts cannot be checked" >&2; exit 2; }
+  git -C "$template" rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
+    echo "error: $template is not in a git work tree, so the modes of its scripts cannot be checked" >&2
+    exit 2
+  }
   while IFS= read -r f; do
     held="$(git -C "$template" ls-files -s -- "$f" | cut -d' ' -f1)"
     [ "$held" = 100755 ] && continue
     rc=1
     echo "$f is ${held:-not} in git, not 100755: git -C $template update-index --add --chmod=+x $f" >&2
-  done < "$scripts"
-  [ "$rc" = 0 ] && echo "template/ holds the kit Spec Kit $KIT_VERSION generates" \
-    || echo "error: template/ is not the kit Spec Kit $KIT_VERSION generates; run scripts/build-speckit-kit.sh" >&2
+  done <"$scripts"
+  [ "$rc" = 0 ] && echo "template/ holds the kit Spec Kit $KIT_VERSION generates" ||
+    echo "error: template/ is not the kit Spec Kit $KIT_VERSION generates; run scripts/build-speckit-kit.sh" >&2
   exit "$rc"
 fi
 
