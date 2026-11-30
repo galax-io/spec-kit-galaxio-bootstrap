@@ -104,32 +104,32 @@ commands:
     # install     sbt update Test/compile scalafmtCheckAll scalafmtSbtCheck
     # test        sbt test
     # format      sbt scalafmtAll
-    # verify      sbt scalafmtCheckAll compile test
+    # lint        sbt scalafmtCheckAll scalafmtSbtCheck
     # build/test  sbt compile test
     # integration sbt it:test
     {%- elif stack == 'jvm-gradle' -%}
     # install     ./gradlew dependencies testClasses
     # test        ./gradlew test
     # format      ./gradlew spotlessApply
-    # verify      ./gradlew check
+    # lint        ./gradlew check -x test
     # build/test  ./gradlew build
     # integration ./gradlew integrationTest
     {%- elif stack == 'node' -%}
     # format      npm run format
-    # verify      npm run lint && npm test
+    # release-check npm ci && npm run lint && npm test
     # build/test  npm ci && npm test
     # integration npm run test:integration
     {%- elif stack == 'python' -%}
     # TODO install / test  (the dependency manager is not fixed: install without running tests, then pytest)
     # format      ruff format
-    # verify      ruff check && pytest
+    # release-check ruff check && pytest
     # build/test  pytest
     # integration pytest -m integration
     {%- elif stack == 'go' -%}
     # install     go mod download
     # test        go test ./...
     # format      gofmt -w .
-    # verify      go vet ./... && go test ./...
+    # lint        go vet ./...
     # build/test  go build ./... && go test ./...
     # integration go test -tags=integration ./...
     {%- else -%}
