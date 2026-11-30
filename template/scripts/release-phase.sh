@@ -9,14 +9,22 @@
 #            branch must exist. An existing branch is never moved. The checks of the repository run on
 #            its head; a green head is marked in refs/release-prepared/X.Y.Z. No tag, main is not touched.
 #            A version that is tagged already is refused.
+#   cut, check, mark
+#            prepare in three steps, for a workflow that runs the checks in a job whose token writes
+#            nothing (BCKLG-1090): cut does what prepare does up to the checks and hands the head on
+#            (`head=<sha>` in $GITHUB_OUTPUT); check checks that very head out and runs the checks, never
+#            talking to origin (the clone holds every branch and tag); mark marks that head and writes the
+#            green result. A branch that moved after cut is refused by check and by mark.
 #   publish  only when that mark is the head of the branch: the version is tagged on that head and a
 #            GitHub Release is made; the mark is deleted, the branch stays, main is not touched. A version
 #            that is tagged on the branch already changes nothing.
 #
-# Usage: release-phase.sh <prepare|publish> --release <id> --version vX.Y.Z [--result <file>]
+# Usage: release-phase.sh <prepare|publish|cut|check|mark> --release <id> --version vX.Y.Z
+#                         [--head <sha>] [--result <file>]
 #
 # --release  ^[a-z0-9.]+$, the id of the backlog's release (for the result)
 # --version  ^v[0-9]+\.[0-9]+\.[0-9]+$, required by every phase: it names the branch release/X.Y.0
+# --head     the commit cut handed on, required by check and mark
 # --result   where the JSON result is written (default release-result.json)
 # RELEASE_CHECKS  the checks to run on the branch; default: the `# lint`, `# test` and `# release-check`
 #                 lines of AGENTS.md, in file order. `# release-check` lines may repeat: checks only the
@@ -33,6 +41,7 @@ phase="${1:-}"
 release=""
 version=""
 result="release-result.json"
+expected=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --release)
@@ -47,6 +56,10 @@ while [ $# -gt 0 ]; do
       result="${2:-}"
       shift 2
       ;;
+    --head)
+      expected="${2:-}"
+      shift 2
+      ;;
     *)
       echo "release-phase: unknown argument '$1'" >&2
       exit 2
@@ -54,8 +67,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-case "$phase" in prepare | publish) ;; *)
-  echo "release-phase: the phase is prepare or publish" >&2
+case "$phase" in prepare | publish | cut | check | mark) ;; *)
+  echo "release-phase: the phase is prepare, publish, cut, check or mark" >&2
   exit 2
   ;;
 esac
@@ -70,15 +83,23 @@ fi
 patch="${BASH_REMATCH[3]}"
 branch="release/${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.0"
 mark="refs/release-prepared/${version#v}"
+if [ "$phase" = check ] || [ "$phase" = mark ]; then
+  [[ "$expected" =~ ^[0-9a-f]{40}$ ]] || {
+    echo "release-phase: --head <sha of 40 hex digits> is required by $phase" >&2
+    exit 2
+  }
+fi
 repo="${GITHUB_REPOSITORY:-$(basename "$(git remote get-url origin 2>/dev/null || echo unknown)" .git)}"
 
 included='[]'
 ci='null'
 tag='null'
 
-write_result() { # status
+write_result() { # status — cut, check and mark are steps of prepare, and the result says so
+  local of="$phase"
+  case "$of" in cut | check | mark) of=prepare ;; esac
   jq -n --arg repo "$repo" --arg release "$release" --arg version "$version" --arg branch "$branch" \
-    --arg phase "$phase" --arg status "$1" --argjson included "$included" --argjson ci "$ci" --argjson tag "$tag" \
+    --arg phase "$of" --arg status "$1" --argjson included "$included" --argjson ci "$ci" --argjson tag "$tag" \
     '{repo:$repo, release:$release, version:$version, branch:$branch,
       phase:$phase, status:$status, included:$included, ci:$ci, tag:$tag}' >"$result"
 }
@@ -90,7 +111,8 @@ refuse() {
 git config user.name >/dev/null 2>&1 || git config user.name "github-actions[bot]"
 git config user.email >/dev/null 2>&1 || git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-git fetch -q --prune --tags origin '+refs/heads/*:refs/remotes/origin/*' || refuse "cannot fetch origin"
+# check holds no credentials: it works on what the checkout of its job fetched.
+[ "$phase" = check ] || git fetch -q --prune --tags origin '+refs/heads/*:refs/remotes/origin/*' || refuse "cannot fetch origin"
 git rev-parse -q --verify refs/remotes/origin/main >/dev/null || refuse "origin has no main"
 remote_sha() { git ls-remote origin "$1" | awk 'NR == 1 { print $1 }'; }
 has_branch() { git rev-parse -q --verify "refs/remotes/origin/$branch" >/dev/null; }
@@ -100,48 +122,83 @@ pr_numbers() { # the PRs of a head: (#N) of the subjects of its commits after th
   git log --format=%s "$range" | grep -o '(#[0-9]*)' | tr -d '(#)' | sort -un | jq -R 'tonumber' | jq -s .
 }
 
+cut_branch() { # release/X.Y.0 on origin, without the mark of an earlier prepare
+  [ -z "$(remote_sha "refs/tags/$version")" ] || refuse "$version is tagged already; prepare the next version"
+  if ! has_branch; then
+    [ "$patch" = 0 ] || refuse "$branch does not exist: a patch is tagged on the branch of its minor version"
+    git push -q origin "refs/remotes/origin/main:refs/heads/$branch" || refuse "cannot cut $branch from main"
+    git fetch -q origin "+refs/heads/$branch:refs/remotes/origin/$branch" || refuse "cannot fetch $branch"
+  fi
+  git push -q origin ":$mark" 2>/dev/null || true
+}
+checkout_branch() { # the head of the branch becomes the work tree; sets $included
+  git checkout -q -B "$branch" "refs/remotes/origin/$branch" || refuse "cannot check out $branch"
+  included="$(pr_numbers HEAD)"
+}
+run_checks() { # the checks of the repository on the work tree; a red one, or none named, ends the run
+  local checks=() entry name cmd failed=""
+  if [ -n "${RELEASE_CHECKS:-}" ]; then
+    checks+=("checks=${RELEASE_CHECKS}")
+  elif [ -f AGENTS.md ]; then
+    # -E: the alternation of a basic expression is GNU only, and BSD sed would select nothing.
+    while IFS= read -r line; do checks+=("$line"); done < <(sed -n -E 's/^# (lint|test|release-check)[[:space:]]+(.*)$/\1=\2/p' AGENTS.md)
+  fi
+  if [ "${#checks[@]}" -eq 0 ]; then
+    ci='"red: no checks"'
+    write_result red
+    echo "release-phase: no check is named: AGENTS.md has no '# lint', '# test' or '# release-check' line" >&2
+    exit 1
+  fi
+  for entry in "${checks[@]}"; do
+    name="${entry%%=*}"
+    cmd="${entry#*=}"
+    if ! bash -c "$cmd"; then
+      failed="$name"
+      break
+    fi
+  done
+  if [ -n "$failed" ]; then
+    ci="$(jq -n --arg f "$failed" '"red: " + $f')"
+    write_result red
+    echo "release-phase: the check '$failed' is red on $branch" >&2
+    exit 1
+  fi
+  ci='"green"'
+}
+mark_head() { # sha
+  git push -q origin "$1:$mark" || refuse "cannot mark the prepared head"
+}
+at_expected_head() { # the branch is still where cut left it
+  has_branch || refuse "$branch does not exist; run cut"
+  [ "$(git rev-parse "refs/remotes/origin/$branch")" = "$expected" ] || refuse "$branch is not at $expected any more; prepare again"
+}
+
 case "$phase" in
   prepare)
-    [ -z "$(remote_sha "refs/tags/$version")" ] || refuse "$version is tagged already; prepare the next version"
-    if ! has_branch; then
-      [ "$patch" = 0 ] || refuse "$branch does not exist: a patch is tagged on the branch of its minor version"
-      git push -q origin "refs/remotes/origin/main:refs/heads/$branch" || refuse "cannot cut $branch from main"
-      git fetch -q origin "+refs/heads/$branch:refs/remotes/origin/$branch" || refuse "cannot fetch $branch"
-    fi
-    git push -q origin ":$mark" 2>/dev/null || true
-    git checkout -q -B "$branch" "refs/remotes/origin/$branch" || refuse "cannot check out $branch"
-    included="$(pr_numbers HEAD)"
+    cut_branch
+    checkout_branch
+    run_checks
+    mark_head HEAD
+    write_result green
+    ;;
 
-    checks=()
-    if [ -n "${RELEASE_CHECKS:-}" ]; then
-      checks+=("checks=${RELEASE_CHECKS}")
-    elif [ -f AGENTS.md ]; then
-      # -E: the alternation of a basic expression is GNU only, and BSD sed would select nothing.
-      while IFS= read -r line; do checks+=("$line"); done < <(sed -n -E 's/^# (lint|test|release-check)[[:space:]]+(.*)$/\1=\2/p' AGENTS.md)
-    fi
-    if [ "${#checks[@]}" -eq 0 ]; then
-      ci='"red: no checks"'
-      write_result red
-      echo "release-phase: no check is named: AGENTS.md has no '# lint', '# test' or '# release-check' line" >&2
-      exit 1
-    fi
-    failed=""
-    for entry in "${checks[@]}"; do
-      name="${entry%%=*}"
-      cmd="${entry#*=}"
-      if ! bash -c "$cmd"; then
-        failed="$name"
-        break
-      fi
-    done
-    if [ -n "$failed" ]; then
-      ci="$(jq -n --arg f "$failed" '"red: " + $f')"
-      write_result red
-      echo "release-phase: the check '$failed' is red on $branch" >&2
-      exit 1
-    fi
+  cut)
+    cut_branch
+    echo "head=$(git rev-parse "refs/remotes/origin/$branch")" | tee -a "${GITHUB_OUTPUT:-/dev/null}"
+    ;;
+
+  check)
+    at_expected_head
+    checkout_branch
+    run_checks
+    write_result checked
+    ;;
+
+  mark)
+    at_expected_head
+    included="$(pr_numbers "$expected")"
+    mark_head "$expected"
     ci='"green"'
-    git push -q origin "HEAD:$mark" || refuse "cannot mark the prepared head"
     write_result green
     ;;
 
