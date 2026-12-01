@@ -129,7 +129,7 @@ Route work by the reasoning it needs, not by habit; parallelize only where agent
   - `[tier:light]` mechanical work (`infra-worker`) and `[tier:trivial]` work (`trivial-worker`) may fan out freely.
   - Dependent tasks stay sequential.
 - **Pinned, not remembered.**
-  - `setup-speckit.sh` pins spec-kit skills to their tier; override with `SPECKIT_DEEP_MODEL` / `SPECKIT_LIGHT_MODEL`.
+  - No spec-kit skill names a model: the session that calls it, or the engine's node, chooses it.
   - `.claude/agents/` defines the tiered sub-agents, each with its tier's model and `effort`.
   - Where a project routes models in code, it routes by this table: a task or node names its tier, and each harness runs its own vendor's model of that tier. A model outside the table is an error.
 

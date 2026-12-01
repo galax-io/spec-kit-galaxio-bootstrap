@@ -4,7 +4,7 @@
 #
 # Hermetic: no CLI. The composition (--compose) is run on small files, and the build on a checkout of
 # small files with a stand-in for the CLI. What is under test is the promise of the layer: for each
-# command the preset wraps, the kit's frontmatter (and so its model pin) and the kit's whole command
+# command the preset wraps, the kit's frontmatter and the kit's whole command
 # are kept, the preset's text with that command's markers is before and after it, and anything else
 # fails the build. Since no suite can run an agent, the preset's text is checked for the steps of its
 # specs in galaxio-sdlc-backlog: spec 296 for specify, BCKLG-456 for implement.
@@ -29,7 +29,7 @@ bad() {
 }
 check() { if [ "$2" -eq 0 ]; then ok "$1"; else bad "$1" "$3"; fi; }
 
-printf -- '---\nname: "speckit-specify"\nmodel: opus\n---\n\n## User Input\n\nDo the thing.\n' >"$tmp/kit.md"
+printf -- '---\nname: "speckit-specify"\nmarker: kit\n---\n\n## User Input\n\nDo the thing.\n' >"$tmp/kit.md"
 printf '## Before you specify\n\nsteps\n\n{CORE_TEMPLATE}\n\n## After you specify\n\nchecks\n' >"$tmp/preset.md"
 good() { printf -- '---\nname: other\n---\n\n# Skill\n\n## Before you specify\n\nsteps\n\n## User Input\n\nDo the thing.\n\n## After you specify\n\nchecks\n'; }
 
@@ -37,8 +37,8 @@ echo "compose"
 good >"$tmp/cli.md"
 bash "$script" --compose "$tmp/kit.md" "$tmp/cli.md" "$tmp/out.md" "$tmp/preset.md" 2>"$tmp/err"
 check "a CLI skill that holds the kit's command whole composes" $? "$(cat "$tmp/err")"
-grep -q '^model: opus$' "$tmp/out.md" && grep -q '^name: "speckit-specify"$' "$tmp/out.md"
-check "the kit's frontmatter and model pin are kept, not the CLI's" $? "$(cat "$tmp/out.md")"
+grep -q '^marker: kit$' "$tmp/out.md" && grep -q '^name: "speckit-specify"$' "$tmp/out.md"
+check "the kit's frontmatter is kept, not the CLI's" $? "$(cat "$tmp/out.md")"
 ! grep -q 'name: other' "$tmp/out.md"
 check "the CLI's frontmatter is dropped" $? ""
 awk '/^## User Input/,/^## After/' "$tmp/out.md" | grep -q 'Do the thing.'
@@ -108,7 +108,7 @@ for c in specify implement; do
     mkdir -p "$up/template/$d/skills/speckit-$c"
     {
       printf -- '---\nname: "speckit-%s"\n' "$c"
-      [ "$d" = .claude ] && echo 'model: opus'
+      [ "$d" = .claude ] && echo 'marker: kit'
       printf -- '---\n\n## User Input\n\nThe kit %s.\n' "$c"
     } >"$up/template/$d/skills/speckit-$c/SKILL.md"
   done
@@ -167,7 +167,7 @@ for f in $skills; do [ -f "$layer/$f" ] && n=$((n + 1)); done
 check "the layer holds both skills for both integrations" $? "$(cd "$layer" 2>/dev/null && find . -type f)"
 [ "$(find "$layer" -type f | wc -l)" -eq 5 ]
 check "and nothing else but the overlay manifest" $? "$(cd "$layer" 2>/dev/null && find . -type f)"
-grep -q '^model: opus$' "$layer/.claude/skills/speckit-implement/SKILL.md" && grep -q '^name: "speckit-implement"$' "$layer/.agents/skills/speckit-implement/SKILL.md" && ! grep -q '^name: cli$' "$layer/.agents/skills/speckit-implement/SKILL.md"
+grep -q '^marker: kit$' "$layer/.claude/skills/speckit-implement/SKILL.md" && grep -q '^name: "speckit-implement"$' "$layer/.agents/skills/speckit-implement/SKILL.md" && ! grep -q '^name: cli$' "$layer/.agents/skills/speckit-implement/SKILL.md"
 check "each skill has its kit's frontmatter" $? ""
 r=0
 for c in specify implement; do for d in .claude .agents; do

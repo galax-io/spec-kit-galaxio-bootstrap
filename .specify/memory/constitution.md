@@ -1,5 +1,14 @@
 <!--
 Sync Impact Report
+- Version change: 2.0.0 -> 3.0.0
+- Bump rationale: MAJOR — Principle II redefined on the maintainer's instruction: the kit's skills no longer pin
+  a model of their tier, and none may name one (galax-io/galaxio-sdlc-backlog#1049).
+- Principles modified: II.
+- Templates requiring updates: template/AGENTS.md.jinja and templates/AGENTS.md (done here); the AGENTS.md of each
+  repository takes the line with its next `copier update` or `scripts/adopt.sh`.
+- Follow-up TODOs: the review by the other vendor that Governance asks of an amendment.
+
+Earlier report:
 - Version change: 1.1.0 -> 2.0.0
 - Bump rationale: MAJOR — Principle V removed: the linkage gate (scripts/check-linkage.sh, the
   linkage-guard hook, the pre-push hook and their copies under hooks/) left the kit, as it left every
@@ -68,8 +77,8 @@ can prove that `template/` holds nothing nobody generated.
   MUST refuse a `specify` CLI of any other version.
 - Nothing shipped to a project MAY run `specify` there: no template task, no shipped script. Projects receive the
   kit only by `copier update` or `scripts/adopt.sh --speckit`.
-- Model pins written into the Claude Code skills MUST follow the tier table of `AGENTS.md`; a newer model of a class
-  moves `setup-speckit.sh` and the regenerated kit in the same change.
+- No skill of the kit or of a layer MUST name a model in its frontmatter: the session that calls it, or the
+  engine's node, chooses the model (galax-io/galaxio-sdlc-backlog#1049). `scripts/kit-templates_test.sh` checks it.
 
 Rationale: a CLI run inside a project produces a kit that differs from every other repository's; the pin keeps the
 organization on one reviewed version.
@@ -159,4 +168,4 @@ the Sync Impact Report: MAJOR for removing or redefining a principle, MINOR for 
 it, PATCH for wording. Specs and plans that touch this repository MUST state which principles they affect, and a
 reviewer MUST be able to answer each affected principle with yes or no.
 
-**Version**: 2.0.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-11-25
+**Version**: 3.0.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-01

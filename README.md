@@ -131,19 +131,9 @@ does not establish that effort. Raising effort needs an explicit instruction.
 
 `.claude/settings.json` pins Claude Code's
 `fable` / `opus` / `sonnet` / `haiku` aliases to those models, and each sub-agent in
-`.claude/agents/` carries its tier's model and effort. `scripts/build-speckit-kit.sh`
-(through `setup-speckit.sh`) writes the deep or light alias as a `model:` line into
-each Claude Code spec-kit skill's frontmatter (the model only, not the effort).
-Codex reads no `model:` line; its tier comes from how Codex is run:
-
-| tier | skills |
-|---|---|
-| deep (`SPECKIT_DEEP_MODEL`, default `opus`) | specify, clarify, plan, analyze, checklist, constitution, converge, bug-assess, harness-explore, harness-verify, spectest-gaps, spectest-plan |
-| light (`SPECKIT_LIGHT_MODEL`, default `sonnet`) | tasks, agent-context-update, git-*, changelog-*, worktrees-*, harness-init/status/report, spectest-coverage |
-| unpinned (session model) | implement, bug-fix, bug-test, spectest-generate — they dispatch per-task sub-agents by `[tier:*]` |
-
-The pins are part of the generated kit, so a project picks tier changes up with
-`copier update --trust`.
+`.claude/agents/` carries its tier's model and effort. No Spec Kit skill names a model: a skill
+runs on the model of the session that calls it, or on the one the engine's node names
+(galax-io/galaxio-sdlc-backlog#1049). By hand, pick the session's model by the work.
 
 ## The Spec Kit kit
 
@@ -161,7 +151,7 @@ scripts/build-speckit-kit.sh --check   # fail when template/ is stale; CI runs t
 A **layer** is the exception for one repository: `presets/spec-across-repositories/` wraps `specify` so
 that one specification covers several repositories, `implement` so that, in an engine run, one call does a whole user story in the
 tasks' repositories, and `tasks` so that the tasks stay coarse. `scripts/build-speckit-layer.sh <name>` (and `--check`, which CI runs) builds from it, for
-each command the preset wraps, its two skills under `layers/<name>/` with the kit's frontmatter and model pin
+each command the preset wraps, its two skills under `layers/<name>/` with the kit's frontmatter
 and the kit's command whole inside, and `scripts/adopt.sh --speckit --overlay <name> <dir>` puts them in a
 repository (the backlog) with `.specify/speckit-overlay.sha256`, which `scripts/check-speckit.sh` accepts for
 those files only. No other repository changes.
@@ -225,7 +215,7 @@ template, not a temporary patch (pin each fork to a working tag, bump on re-tag)
   own message — run the script yourself, or grant a Bash permission rule.
 - **Claude Code and Codex both get every skill.** Spec Kit writes extension
   skills into the default integration only, so `setup-speckit.sh` makes Codex the
-  default, then Claude Code, and pins the models last. It runs only inside
+  default, then Claude Code. It runs only inside
   `scripts/build-speckit-kit.sh` (and the legacy `bootstrap.sh --speckit`).
 - **One failed install must not abort the rest** — the installer collects failures
   and reports them at the end (don't reintroduce `set -e` aborts in the install loop).

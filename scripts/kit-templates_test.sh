@@ -66,13 +66,17 @@ check "setup-tasks.sh gives the tasks template" $? "$(
   head -c 300 "$tmp/out"
 )"
 
-echo "clarify and checklist are in both skill sets, on the deep tier for Claude Code"
+echo "clarify and checklist are in both skill sets"
 for c in clarify checklist; do
   [ -f "$kit/.claude/skills/speckit-$c/SKILL.md" ] && [ -f "$kit/.agents/skills/speckit-$c/SKILL.md" ]
   check "speckit-$c is there for Claude Code and Codex" $? ""
-  grep -qx 'model: opus' "$kit/.claude/skills/speckit-$c/SKILL.md"
-  check "speckit-$c keeps its model pin" $? ""
 done
+
+echo "no skill names a model: the session that calls it, or the engine's node, does"
+named=$(awk 'FNR == 1 { front = 0 } /^---$/ { front++; next } front == 1 && /^model:/ { print FILENAME }' \
+  "$kit"/.claude/skills/*/SKILL.md "$kit"/.agents/skills/*/SKILL.md "$root"/layers/*/.claude/skills/*/SKILL.md "$root"/layers/*/.agents/skills/*/SKILL.md)
+[ -z "$named" ]
+check "no SKILL.md of the kit or a layer has a model line in its frontmatter" $? "$named"
 
 echo
 echo "$pass passed, $fail failed"
