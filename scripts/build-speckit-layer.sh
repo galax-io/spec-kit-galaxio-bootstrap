@@ -9,8 +9,8 @@
 # from presets/<name>/, and reaches a repository only by `scripts/adopt.sh --speckit --overlay <name>`.
 # Nothing runs `specify` in that repository, and template/ is not touched.
 #
-# The CLI installs a preset's skill for the default integration only, rewrites the skill's frontmatter
-# and drops its model pin. So the CLI is asked once per integration, and only the body it writes is
+# The CLI installs a preset's skill for the default integration only and rewrites the skill's
+# frontmatter. So the CLI is asked once per integration, and only the body it writes is
 # kept; the frontmatter is the kit's own, byte for byte. The build fails unless the kit's body is whole
 # inside the CLI's, with the preset's text before and after it, marked for that command: «## Before you
 # <verb>» and «## After you <verb>», the verb being the command after `speckit.` (`speckit.implement`).

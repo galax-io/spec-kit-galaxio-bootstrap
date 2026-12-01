@@ -29,7 +29,6 @@
 #
 # Needs the `specify` CLI at exactly KIT_VERSION, network access (extensions
 # install from GitHub) and git.
-# Env: SPECKIT_DEEP_MODEL / SPECKIT_LIGHT_MODEL, as for setup-speckit.sh.
 
 set -euo pipefail
 
