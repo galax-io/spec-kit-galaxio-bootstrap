@@ -123,7 +123,8 @@ Google `gemini-4-hydrogen` at low effort.
 Exceptional models are opt-in because of token cost: `claude-fable-5-2` at
 medium effort on Claude, `gpt-6.2-astra` at xhigh on Codex, or
 `gemini-4-carbon` at xhigh on Google (`gemini` / `agy`). The maintainer
-names the model on the chosen stage, never as `defaultModel`; a vendor
+names the model (a node's `with.tier`, a `defaultModel` or `--model`),
+nothing selects it on its own, and a vendor
 fallback cannot choose the other exceptional model. The engine pins Fable
 to medium. For interactive Claude Code, set it explicitly with
 `claude --model claude-fable-5-2 --effort medium`; changing only `/model`
