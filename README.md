@@ -149,13 +149,10 @@ scripts/build-speckit-kit.sh           # regenerate template/ (needs `specify` a
 scripts/build-speckit-kit.sh --check   # fail when template/ is stale; CI runs this
 ```
 
-A **layer** is the exception for one repository: `presets/spec-across-repositories/` wraps `specify` so
-that one specification covers several repositories, `implement` so that, in an engine run, one call does a whole user story in the
-tasks' repositories, and `tasks` so that the tasks stay coarse. `scripts/build-speckit-layer.sh <name>` (and `--check`, which CI runs) builds from it, for
-each command the preset wraps, its two skills under `layers/<name>/` with the kit's frontmatter
-and the kit's command whole inside, and `scripts/adopt.sh --speckit --overlay <name> <dir>` puts them in a
-repository (the backlog) with `.specify/speckit-overlay.sha256`, which `scripts/check-speckit.sh` accepts for
-those files only. No other repository changes.
+A **layer** is the exception for one repository: the skills of the commands a preset under
+`presets/<name>/` wraps, built by `scripts/build-speckit-layer.sh <name>` (and `--check`, which CI runs)
+under `layers/<name>/` and put in a repository by `scripts/adopt.sh --speckit --overlay <name> <dir>`.
+There is no preset today: every repository runs Spec Kit's own commands.
 
 Changing Spec Kit (a new version, an extension, a preset) is a pull request to this
 repository: bump `KIT_VERSION` or edit `setup-speckit.sh`, regenerate, tag, and the

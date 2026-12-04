@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 #
-# build-speckit-layer_test.sh — tests for scripts/build-speckit-layer.sh and the preset text.
+# build-speckit-layer_test.sh — tests for scripts/build-speckit-layer.sh.
 #
 # Hermetic: no CLI. The composition (--compose) is run on small files, and the build on a checkout of
 # small files with a stand-in for the CLI. What is under test is the promise of the layer: for each
-# command the preset wraps, the kit's frontmatter and the kit's whole command
+# command a preset wraps, the kit's frontmatter and the kit's whole command
 # are kept, the preset's text with that command's markers is before and after it, and anything else
-# fails the build. Since no suite can run an agent, the preset's text is checked for the steps of its
-# specs in galaxio-sdlc-backlog: spec 296 for specify, BCKLG-456 for implement.
+# fails the build. The repository itself carries no preset (BCKLG-1050).
 
 set -uo pipefail
 
@@ -101,7 +100,7 @@ echo "build: the commands the preset wraps (backlog#456)"
 up="$tmp/build"
 mkdir -p "$up/scripts" "$up/bin" "$up/template/.specify/memory"
 cp "$script" "$up/scripts/"
-echo 'KIT_VERSION=1.4.5' >"$up/scripts/build-speckit-kit.sh"
+echo 'KIT_VERSION=1.4.7' >"$up/scripts/build-speckit-kit.sh"
 : >"$up/template/.specify/memory/constitution.md"
 for c in specify implement; do
   for d in .claude .agents; do
@@ -116,7 +115,7 @@ done
 cat >"$up/bin/specify" <<'EOF'
 #!/usr/bin/env bash
 case "$1" in
-  version) echo "CLI Version 1.4.5" ;;
+  version) echo "CLI Version 1.4.7" ;;
   integration) echo "$3" > .integration ;;
   preset)
     d=.claude; [ "$(cat .integration)" = codex ] && d=.agents
@@ -235,178 +234,9 @@ build climbing >"$tmp/out" 2>&1
 [ $? -eq 1 ] && grep -q 'not a file of the preset' "$tmp/out"
 check "a template's file outside the preset fails" $? "$(cat "$tmp/out")"
 
-echo "the preset's text (spec 296)"
-cmd="$root/presets/spec-across-repositories/commands/speckit.specify.md"
-has() {
-  grep -qF -- "$2" "$cmd"
-  check "$1" $? "missing: $2"
-}
-has "the wrap point is there" '{CORE_TEMPLATE}'
-has "the part before is marked" '## Before you specify'
-has "the part after is marked" '## After you specify'
-has "FR-002 the directory by the task number (backlog#403)" 'specs/BCKLG-<N>-<short name>'
-has "backlog#403 the «Задачи» line under the title" '**Задачи**: BCKLG-<N>'
-has "backlog#403 its English spelling" '**Tasks**: BCKLG-<N>'
-has "backlog#403 the task's spec is looked for and re-checked first" 'Look for the spec.md under `specs/` whose line'
-has "FR-002 SPECIFY_FEATURE_DIRECTORY is set" 'SPECIFY_FEATURE_DIRECTORY'
-has "FR-003 an engine run is told by the file" '`.sdlc/run-input.json`'
-has "FR-003 the file is the run's input, version 1" '`runInputVersion` 1'
-has "FR-003 without the file it is by hand" 'Without the file you are working by hand'
-grep -qF '`.sdlc/run-input.json`' "$root/presets/spec-across-repositories/README.md"
-check "FR-003 the README names the file" $? ""
-grep -qF 'galaxio.io/uses.galaxio-sdlc-orchestrator' "$root/catalog-info.yaml"
-check "FR-003 the catalog declares the contract with the engine" $? ""
-grep -q 'version: "0.6.0"' "$root/presets/spec-across-repositories/preset.yml"
-check "the preset is 0.6.0" $? ""
-has "FR-003 by hand it reads the catalog" 'catalog-info.yaml'
-# The engine writes the run's set, `repositories`, and no record of the ecosystem (BCKLG-999, BCKLG-1062):
-# checked on the skills a repository gets.
-for d in .claude .agents; do
-  skill="$root/layers/spec-across-repositories/$d/skills/speckit-specify/SKILL.md"
-  text="$(tr -s '[:space:]' ' ' <"$skill")"
-  says() {
-    [[ "$text" == *"$2"* ]]
-    check "BCKLG-1067 the built $d specify skill $1" $? "missing: $2"
-  }
-  ! grep -qF '`ecosystem`' "$skill"
-  check "BCKLG-1067 the built $d specify skill asks for no ecosystem" $? "$(grep -nF '`ecosystem`' "$skill")"
-  ! grep -qF 'stop before writing' "$skill"
-  check "BCKLG-1067 the built $d specify skill stops for no missing field" $? "$(grep -nF 'stop before writing' "$skill")"
-  says "reads the run input file" '`.sdlc/run-input.json`'
-  says "takes the run's set from repositories" "The run's repositories are the entries of its \`repositories\` field"
-  says "names what an entry holds" '`name` (`<org>/<repo>`), `path`, `access` and `revision`'
-  says "reads the set from its paths" 'their constitutions (`.specify/memory/constitution.md`) from those paths'
-  says "takes more candidates from the catalog" 'Candidates beyond that set come from the catalog'
-  says "takes them as hints" 'These are hints, not verdicts'
-  says "reads as by hand without the field" 'By hand, and when the file has no `repositories`'
-  says "checks the neighbours it read" 'those of the catalog graph you read in step 2'
-done
-! grep -rqF '`ecosystem`' "$root/presets/spec-across-repositories"
-check "BCKLG-1067 no text of the preset names ecosystem" $? "$(grep -rnF '`ecosystem`' "$root/presets/spec-across-repositories" | cut -c1-120)"
-has "FR-004 the three verdicts" '`затронут`'
-has "FR-004 unclear stays" '`неясно`'
-has "FR-004 no other agent" 'no other agent'
-has "FR-005 evidence by code" '`path:line`'
-has "FR-005 evidence by the catalog chain" 'chain of relations'
-has "FR-005 evidence by a principle" 'principle of the repository'"'"'s constitution'
-has "FR-006 the table's section" '## Репозитории'
-has "FR-006 the table's columns" '`Репозиторий`, `Вердикт`, `Что меняется`'
-has "FR-007 requirements are marked" '`[все]`'
-has "FR-008 the release order section" '## Порядок выпуска и контракты'
-has "FR-009 the summary" '## Что специфицируется и как это будет работать'
-has "readable: the statement is three to five short bullets" 'three to five short bullet lines'
-has "readable: a not-affected row stays one short line" 'one short line'
-has "readable: no reason is repeated" 'and say a reason shared by'
-has "FR-010 the neighbours are checked" 'of their neighbours'
-has "FR-010 a conflict is critical" 'critical finding'
-has "FR-011 one repository has one row" 'one row'
-! grep -qiE 'start (an|another|a new) agent|spawn|subagent' "$cmd"
-check "FR-004 the text starts no agent" $? ""
-[ "$(grep -c 'strategy: "wrap"' "$root/presets/spec-across-repositories/preset.yml")" -eq "$(grep -c 'type: "' "$root/presets/spec-across-repositories/preset.yml")" ]
-check "FR-012 the preset wraps, it does not replace" $? ""
-! grep -q 'type: "template"' "$root/presets/spec-across-repositories/preset.yml"
-check "FR-001 no template is wrapped" $? ""
-[ "$(grep -c 'type: "' "$root/presets/spec-across-repositories/preset.yml")" -eq 3 ] && grep -q 'name: "speckit.specify"' "$root/presets/spec-across-repositories/preset.yml" && grep -q 'name: "speckit.implement"' "$root/presets/spec-across-repositories/preset.yml" && grep -q 'name: "speckit.tasks"' "$root/presets/spec-across-repositories/preset.yml"
-check "FR-001 three commands are provided, specify, implement and tasks (BCKLG-791)" $? ""
-
-echo "the implement text (backlog#456)"
-cmd="$root/presets/spec-across-repositories/commands/speckit.implement.md"
-grep -q 'file: "commands/speckit.implement.md"' "$root/presets/spec-across-repositories/preset.yml"
-check "FR-001 the preset names the implement text" $? ""
-has "the wrap point is there" '{CORE_TEMPLATE}'
-has "the part before is marked" '## Before you implement'
-has "the part after is marked" '## After you implement'
-has "FR-001 the spec by its tasks line" '**Задачи**: BCKLG-<N>'
-has "FR-001 the tasks line's English spelling" '**Tasks**: …'
-has "FR-001 the spec is found as the wrapped specify finds it" 'as the wrapped specify does'
-has "FR-001 the feature directory is set" 'SPECIFY_FEATURE_DIRECTORY'
-has "FR-001 an engine run is told by the file" '`.sdlc/run-input.json`'
-has "FR-001 the spec directory of the run" '`specDirectory`'
-has "FR-001 the ladder: tasks from the plan" '`speckit-tasks`'
-has "FR-001 the ladder: plan from the spec" '`speckit-plan`'
-has "FR-001 the ladder: a short spec" 'a short spec'
-has "FR-001 the ladder: specify" '`speckit-specify`'
-has "FR-001 a generated file is marked in a run" '`<!-- generated: run <runId> -->`'
-has "FR-003 the working copies of a run" '`workingCopies`'
-has "FR-001 by hand from the catalog" 'catalog-info.yaml'
-has "FR-001 by hand from the neighbouring clones" 'clones next to this repository'
-has "FR-001 the task given in a run" '`taskId`'
-has "FR-001 by hand the open tasks by phase, as the base command" 'phase by phase, as the base command does'
-has "FR-003 a task names its repository" '`[repo:<name>]`'
-has "BCKLG-791 a run does a whole user story per call" 'one call of this command does a whole user story'
-has "BCKLG-791 policy comes from optional run input" '`implementPolicy`'
-has "BCKLG-791 the final policy is versioned" '`final-review-v1`'
-has "BCKLG-791 a final-policy call implements a whole phase" 'one whole phase per call'
-has "BCKLG-791 phases share a session" 'all phases in the same session'
-has "BCKLG-791 no intermediate agent gates" 'no intermediate agent gates'
-has "BCKLG-791 absence retains legacy" 'absence of `implementPolicy` means legacy'
-has "BCKLG-791 policy is not inferred from branch" 'never infer the policy from a branch name'
-has "BCKLG-791 the tasks of a call are those it names" 'the tasks to do are those the call names'
-has "BCKLG-791 the run input's tasks field" 'the field `tasks` of the run input'
-has "BCKLG-791 taskId is read as the first, for back-compat" '`taskId` is read as the first of'
-has "BCKLG-791 every named task, in order, test first" 'do every named task in order and do not stop after the first one'
-has "BCKLG-791 test first for each task" 'the test first and see it fail'
-has "BCKLG-791 lint, type check and the whole suite once at the end" 'run the repository'"'"'s lint, type check and whole test suite once'
-has "BCKLG-791 the engine commits, the call does not" 'Do not'$'\n''   commit: the engine commits'
-has "BCKLG-791 the answer has a mark per task" '`tasks: [{id, mark, reason?}]`'
-has "BCKLG-791 by hand every open task, phase by phase" 'open task (`- [ ]`) of `tasks.md`'
-! grep -qF -e 'Do one task' -e 'that one task only' -e 'Stop after the task' -e 'one task of it per call' "$cmd"
-check "BCKLG-791 no text is left that stops after one task" $? ""
-has "FR-006 done is [X]" '`[X]`'
-has "FR-006 waiting is [~] with the reason" '`[~] — '
-has "FR-006 cannot is [!] with the reason" '`[!] — '
-has "FR-006 in a run the engine writes the marks" 'the engine writes the marks'
-has "FR-006 in a run the mark is named in the answer" 'name a mark for each task in the answer'
-has "FR-001 no optional hooks in a run: before" '`before_implement`'
-has "FR-001 no optional hooks in a run: after" '`after_implement`'
-has "FR-001 the answer in the engine's schema" 'schema the engine'
-has "FR-001 in a run a missing field of the input is said, not asked" 'stop and name it in the answer'
-has "FR-001 by hand the task number is asked for" 'By hand, ask for it'
-has "FR-001 the ladder's specify may stop" 'If the wrapped specify stops'
-has "FR-002 the spec's files are written in the backlog's working copy" 'are written in this working copy'
-has "FR-003 by hand the clones are next to the main clone" '--git-common-dir'
-has "FR-003 in a run a missing working copy is the engine's to open" '`[~] — needs the working copy of galax-io/<name>`'
-has "FR-006 a waiting or impossible task holds back only its dependants" 'holds back only the tasks that depend on it'
-has "FR-007 in a run the task is the engine's, never the next open one" '`taskId` is read as the first of'
-long="$(LC_ALL=en_US.UTF-8 grep -nE '^.{121,}' "$cmd")"
-[ -z "$long" ]
-check "no line of the implement text is longer than 120" $? "$long"
-has "FR-001 in a run the checklists do not stop the task" 'do not stop or ask about the checklists'
-has "FR-001 the answer counts the unchecked checklist items" 'unchecked items of each checklist'
-! grep -qiE 'start (an|another|a new) agent|spawn|subagent' "$cmd"
-check "the text starts no agent" $? ""
-for w in '`speckit.implement`' '`workingCopies`' '`<!-- generated: run <runId> -->`' 'a whole user story' '`speckit.tasks`' '`tasks: [{id, mark, reason?}]`'; do
-  grep -qF -- "$w" "$root/presets/spec-across-repositories/README.md"
-  check "the README says what the implement wrap adds: $w" $? ""
-done
-
-echo "the tasks text (BCKLG-791)"
-cmd="$root/presets/spec-across-repositories/commands/speckit.tasks.md"
-grep -q 'file: "commands/speckit.tasks.md"' "$root/presets/spec-across-repositories/preset.yml"
-check "the preset names the tasks text" $? ""
-has "the wrap point is there" '{CORE_TEMPLATE}'
-has "the part before is marked" '## Before you tasks'
-has "the part after is marked" '## After you tasks'
-has "BCKLG-791 coarse phase tasks" 'phase work stays coarse'
-has "BCKLG-791 phase tasks remain test first" 'test first within each task'
-has "a story is a few coarse tasks" 'A story'"'"'s work is a few coarse tasks'
-has "a story is not split finely" 'Do not split a user story finely'
-has "no task that only commits" 'No task that only commits'
-has "the engine commits" 'the engine'$'\n''  commits'
-has "no separate tests-first and implementation tasks" 'No separate «tests first» and «implementation» tasks for the same change'
-has "a task is test first inside itself" 'A task is test first inside itself'
-long="$(LC_ALL=en_US.UTF-8 grep -nE '^.{121,}' "$cmd")"
-[ -z "$long" ]
-check "no line of the tasks text is longer than 120" $? "$long"
-! grep -qiE 'start (an|another|a new) agent|spawn|subagent' "$cmd"
-check "the text starts no agent" $? ""
-for d in .claude .agents; do
-  f="$root/layers/spec-across-repositories/$d/skills/speckit-tasks/SKILL.md"
-  awk 'index($0,"## Before you tasks")==1{b=NR} index($0,"## After you tasks")==1{a=NR} END{exit !(b && a && b<a)}' "$f"
-  check "the built $d tasks skill holds the markers" $? ""
-  grep -q 'do every named task in order' "$root/layers/spec-across-repositories/$d/skills/speckit-implement/SKILL.md"
-  check "the built $d implement skill does a whole story" $? ""
-done
+echo "no preset wraps a command of the kit (BCKLG-1050)"
+[ -z "$(find "$root/presets" "$root/layers" -type f 2>/dev/null)" ]
+check "the repository carries no preset and no layer" $? "$(find "$root/presets" "$root/layers" -type f 2>/dev/null | head -5)"
 
 echo
 echo "$pass passed, $fail failed"

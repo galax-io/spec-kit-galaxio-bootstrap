@@ -24,7 +24,7 @@ command -v specify >/dev/null 2>&1 || {
 }
 
 # The version the kit is built with (KIT_VERSION of scripts/build-speckit-kit.sh).
-MIN_SPECKIT=1.4.5
+MIN_SPECKIT=1.4.7
 have=$(specify version 2>/dev/null | sed -n 's/.*CLI Version[^0-9]*\([0-9][0-9.]*\).*/\1/p')
 [[ -n "$have" && "$(printf '%s\n' "$MIN_SPECKIT" "$have" | sort -V | head -1)" == "$MIN_SPECKIT" ]] || {
   echo "error: spec-kit $MIN_SPECKIT or later is required (found ${have:-unknown}); run 'specify self upgrade'." >&2

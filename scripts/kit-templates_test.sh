@@ -58,8 +58,9 @@ check "the spec, plan, tasks, checklist and constitution templates were tried" $
 
 export SPECIFY_FEATURE_DIRECTORY=specs/001-probe
 printf '# Spec\n' >"$tmp/repo/specs/001-probe/spec.md"
-run bash .specify/scripts/bash/setup-plan.sh --json && cmp -s "$tmp/repo/specs/001-probe/plan.md" "$kit/.specify/templates/plan-template.md"
-check "setup-plan.sh writes plan.md from the plan template" $? "$(cat "$tmp/err")"
+run bash .specify/scripts/bash/setup-plan.sh --json &&
+  cmp -s "$tmp/repo/specs/001-probe/plan.md" <(sed "s/\[DATE\]/$(date +%Y-%m-%d)/g" "$kit/.specify/templates/plan-template.md")
+check "setup-plan.sh writes plan.md from the plan template, dated today" $? "$(cat "$tmp/err")"
 run bash .specify/scripts/bash/setup-tasks.sh --json && grep -q '"TASKS_TEMPLATE_CONTENT":".*# Tasks: \[FEATURE NAME\]' "$tmp/out"
 check "setup-tasks.sh gives the tasks template" $? "$(
   cat "$tmp/err"
@@ -73,8 +74,10 @@ for c in clarify checklist; do
 done
 
 echo "no skill names a model: the session that calls it, or the engine's node, does"
-named=$(awk 'FNR == 1 { front = 0 } /^---$/ { front++; next } front == 1 && /^model:/ { print FILENAME }' \
-  "$kit"/.claude/skills/*/SKILL.md "$kit"/.agents/skills/*/SKILL.md "$root"/layers/*/.claude/skills/*/SKILL.md "$root"/layers/*/.agents/skills/*/SKILL.md)
+# A repository with no preset has no layer.
+dirs=("$kit/.claude/skills" "$kit/.agents/skills")
+[ -d "$root/layers" ] && dirs+=("$root/layers")
+named=$(find "${dirs[@]}" -name SKILL.md -exec awk 'FNR == 1 { front = 0 } /^---$/ { front++; next } front == 1 && /^model:/ { print FILENAME }' {} +)
 [ -z "$named" ]
 check "no SKILL.md of the kit or a layer has a model line in its frontmatter" $? "$named"
 
