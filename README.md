@@ -95,8 +95,8 @@ CLAUDE.md              # -> @AGENTS.md
 .claude/
   settings.json        # model alias pins (env)
   agents/deep-researcher.md  # claude-opus-5-5 at xhigh, read-only research + Codex second opinion
-  agents/infra-worker.md     # claude-sonnet-5-5 at high, mechanical [tier:light] changes
-  agents/trivial-worker.md   # claude-haiku-5-5 at high, very simple [tier:trivial] work
+  agents/infra-worker.md     # claude-sonnet-5-5 at high, mechanical changes of the light tier
+  agents/trivial-worker.md   # claude-haiku-5-5 at high, very simple work of the trivial tier
 scripts/
   release-phase.sh     # the phases prepare / publish of .github/workflows/release-build.yml
   check-speckit.sh     # fails when the Spec Kit kit differs from the template's
