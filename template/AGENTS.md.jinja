@@ -96,6 +96,7 @@ A task of the backlog has one number across the organization: `BCKLG-<N>`, where
 - **Intent, not path.** No add-then-remove within a PR. Squash churn before review.
 - **One PR per repository part of a feature, a commit per concern.** What its checks find on the way (a dependency, a setting, a rule's findings) is a commit of that PR, not a PR of its own; docs and README that are not the feature's are another PR. Stack a second PR only when the first cannot merge without it; update with `--force-with-lease`.
 - **Idiomatic code.** Follow the language's idioms and the conventions already in the codebase; no control-flow-by-exception, no dead/duplicated code.
+- **Documentation-only comments.** Comments in code are strictly for documentation (public API docs, docstrings, contract docs); never write comments to explain hacks, workarounds, or unclear code — fix the code or design instead.
 
 ## Agents & Models (ALWAYS)
 
