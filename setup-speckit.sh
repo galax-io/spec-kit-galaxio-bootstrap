@@ -102,6 +102,8 @@ run_ext harness harness --from "$(gh_zip formin/spec-kit-harness v1.0.0)"
 #   https://github.com/jigarkhwar/spec-kit-changelog  (tag v1.2.0)
 run_ext spectest spectest --from "$(gh_zip jigarkhwar/spec-kit-spectest v1.1.0)"
 run_ext changelog changelog --from "$(gh_zip jigarkhwar/spec-kit-changelog v1.2.0)"
+# tdd: official release archive (v2.0.1, MIT) — ships commands and templates without repo web/docs bloat.
+run_ext tdd tdd --from "https://github.com/d0whc3r/spec-kit-tdd/releases/download/v2.0.1/tdd-2.0.1.zip"
 
 echo
 echo "==> Integrations (Claude Code default, Codex alongside)"
@@ -126,6 +128,59 @@ grep -q '"codex"' .specify/integration.json 2>/dev/null ||
   run_integration "codex installed" install codex --script sh
 run_integration "codex skills" use codex
 run_integration "claude skills (default)" use claude
+
+echo
+echo "==> Disable mandatory tdd before_implement hook in .specify/extensions.yml"
+# Workflow runs speckit-tdd-run as its own agent node before speckit-implement (BCKLG-1161);
+# keep tdd's before_implement hook disabled so implement does not run tdd-run a second time.
+EXT_YML=".specify/extensions.yml"
+if [[ -f "$EXT_YML" ]]; then
+  ext_tmp="$(mktemp "$EXT_YML.XXXXXX")"
+  if awk '
+    /^  before_implement:/ { in_bi = 1; in_tdd = 0; print; next }
+    in_bi && (/^  [a-zA-Z0-9_-]+:/ || /^[a-zA-Z]/) {
+      if (in_tdd && !saw_enabled) print "    enabled: false"
+      in_bi = 0; in_tdd = 0
+    }
+    in_bi && /^  - extension: tdd$/ {
+      in_tdd = 1; saw_enabled = 0; print; next
+    }
+    in_bi && in_tdd && /^  - / {
+      if (!saw_enabled) print "    enabled: false"
+      in_tdd = 0
+    }
+    in_bi && in_tdd && /^    enabled:/ {
+      print "    enabled: false"
+      saw_enabled = 1
+      next
+    }
+    { print }
+    END {
+      if (in_bi && in_tdd && !saw_enabled) print "    enabled: false"
+    }
+  ' "$EXT_YML" >"$ext_tmp" && mv -f "$ext_tmp" "$EXT_YML"; then
+    if awk '
+      /^  before_implement:/ { in_bi = 1; in_tdd = 0; next }
+      in_bi && (/^  [a-zA-Z0-9_-]+:/ || /^[a-zA-Z]/) { in_bi = 0; in_tdd = 0 }
+      in_bi && /^  - extension: tdd$/ { in_tdd = 1; next }
+      in_bi && in_tdd && /^  - / { in_tdd = 0 }
+      in_bi && in_tdd && /^    enabled: false$/ { ok = 1 }
+      END { exit(ok ? 0 : 1) }
+    ' "$EXT_YML"; then
+      echo "  ✓  tdd before_implement hook disabled"
+    else
+      echo "  ✗  tdd before_implement hook not found or still enabled in $EXT_YML"
+      FAILED+=("disable tdd before_implement")
+    fi
+  else
+    rm -f "$ext_tmp"
+    echo "  ✗  failed to update $EXT_YML"
+    FAILED+=("disable tdd before_implement")
+  fi
+else
+  echo "  ✗  $EXT_YML not found"
+  FAILED+=("disable tdd before_implement")
+fi
 
 echo
 echo "==> Hooks off in an automated run (SPECKIT_HOOKS=off)"
