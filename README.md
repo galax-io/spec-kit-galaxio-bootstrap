@@ -101,7 +101,7 @@ scripts/
   release-phase.sh     # the phases prepare / publish of .github/workflows/release-build.yml
   check-speckit.sh     # fails when the Spec Kit kit differs from the template's
 .claude/skills/speckit-*    # the Spec Kit kit: skills of Claude Code ...
-.agents/skills/speckit-*    # ... and of Codex, 34 each, identical in every project
+.agents/skills/speckit-*    # ... and of Codex, 38 each, identical in every project
 .specify/              # the kit's scripts, templates, extensions, hooks; speckit-kit.sha256 lists every file
 .specify/memory/       # the project's own constitution (starting point only; never replaced)
 .github/workflows/speckit.yml   # runs check-speckit.sh on every pull request
@@ -139,7 +139,7 @@ runs on the model of the session that calls it, or on the one the engine's node 
 ## The Spec Kit kit
 
 Every repository holds the same Spec Kit, byte for byte: the skills of Claude Code
-(`.claude/skills/speckit-*`) and Codex (`.agents/skills/speckit-*`), 34 each, and the files
+(`.claude/skills/speckit-*`) and Codex (`.agents/skills/speckit-*`), 38 each, and the files
 they run on under `.specify/`. It is **generated once, here**, by the pinned Spec Kit CLI
 (`KIT_VERSION` in `scripts/build-speckit-kit.sh`), committed to `template/`, and listed with
 its hashes in `.specify/speckit-kit.sha256`. Nothing runs `specify` in a project.
@@ -187,6 +187,7 @@ ignores them in projects. `.specify/memory/` (the constitution) is the project's
 | extension | `harness`             | `formin/spec-kit-harness` v1.0.0                  | research/verification harness |
 | extension | `spectest`            | `jigarkhwar/spec-kit-spectest` v1.1.0    | test generation (fork — see below) |
 | extension | `changelog`           | `jigarkhwar/spec-kit-changelog` v1.2.0   | changelog/release notes (fork — see below) |
+| extension | `tdd`                 | `d0whc3r/spec-kit-tdd` v2.0.1             | test-driven implementation loop (`before_implement` hook disabled for Workflow orchestration) |
 
 **Maintained in our forks:** the original `Quratulain-bilal` `spectest`/`changelog`
 extensions were broken — their `v1.0.0` manifests fail `specify`'s validator
