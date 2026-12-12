@@ -14,30 +14,27 @@ usage() {
 adopt.sh — bring the Galaxio process into a repository that was not made from the template.
 
 It never replaces a file the repository has:
-  AGENTS.md   exists: the "Feature milestones (ALWAYS)" section is inserted before
-              "## Commits & PRs" (or appended), the "Labels (ALWAYS)" section right
-              after it, and "Agents & Models (ALWAYS)" before "Commits & PRs".
-              Nothing else of the file changes; a section the file
-              already has is left alone.
-              missing, but CLAUDE.md holds the project's own guidance (more than a
-              pointer to AGENTS.md): the sections go into CLAUDE.md instead, so the
-              repository does not get a second source of truth.
-              missing otherwise: rendered from the template with copier.
+  AGENTS.md   kept when it exists. Missing: rendered from the template with copier, unless
+              CLAUDE.md holds the repository's own rules (more than a pointer to AGENTS.md):
+              those are moved to AGENTS.md by hand, and the run says so.
   CLAUDE.md   added when missing, kept otherwise.
   the hooks   .githooks/post-checkout and its test: each is added when missing;
               one that exists is kept and reported as "same as the template" or
               "differs from the template" so the difference can be reviewed.
               A test is not added next to a script that differs from the template:
               a test belongs to its script.
+  the rules   scripts/check-rules.sh, its test and .github/workflows/rules.yml, which check the
+              form of AGENTS.md, CLAUDE.md and the constitution: the same rule.
   agents      .claude/agents/{deep-researcher,infra-worker,trivial-worker}.md:
               each is added when missing; existing files follow the same refresh rule.
 It never creates .copier-answers.yml: a later `copier update` would take the
 differences for local edits.
 
 --refresh   also bring what an earlier run of this script put there up to the current
-              template: a hook file, a tiered agent file, or one of the three sections,
-              that equals the template of some released tag is replaced by the current one ("updated:");
+              template: a hook file, a tiered agent file or a file of the rules check that
+              equals the template of some released tag is replaced by the current one ("updated:");
               one that equals no release is a local variant and is kept ("kept:").
+              AGENTS.md is the repository's own and is never refreshed.
               Needs the template's git history (a checkout of the bootstrap repository).
 
 --speckit   only the Spec Kit kit, and unlike the rest it REPLACES: the repository gets the
@@ -315,26 +312,6 @@ if [ "$SPECKIT" = 1 ]; then
   exit 0
 fi
 
-# The sections the process adds to a project's instructions.
-FEATURES="Feature milestones (ALWAYS)"
-LABELS="Labels (ALWAYS)"
-MODELS="Agents & Models (ALWAYS)"
-
-section_of() { # heading; file on stdin — the section: its heading down to the next "## " heading, no trailing blank lines
-  awk -v h="## $1" '
-    index($0, h) == 1 { on = 1; print; next }
-    on && /^## / { exit }
-    on { print }
-  ' | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
-}
-for heading in "$FEATURES" "$LABELS"; do
-  [ -n "$(section_of "$heading" <"$TEMPLATE_DIR/AGENTS.md.jinja")" ] ||
-    {
-      echo "error: the template has no '$heading' section" >&2
-      exit 2
-    }
-done
-
 # The tag whose template put exactly this content at this path, if any (--refresh).
 released_tag() { # path inside the template, file to compare
   local tag
@@ -384,82 +361,12 @@ put() { # relative path, source file — add a file that is missing
   echo "added: $1"
 }
 
-# The file that holds the project's instructions: AGENTS.md, else a CLAUDE.md that says
-# more than "@AGENTS.md". The sections go into it; the rest of the file is not touched.
-instr=""
+# AGENTS.md is the repository's own. Rules kept in CLAUDE.md are not rendered over: a second file would
+# contradict them until somebody moves them.
 if [ -f "$TARGET/AGENTS.md" ]; then
-  instr="AGENTS.md"
+  echo "kept: AGENTS.md"
 elif [ -f "$TARGET/CLAUDE.md" ] && grep -qvE '^[[:space:]]*(#.*|@AGENTS\.md)?[[:space:]]*$' "$TARGET/CLAUDE.md"; then
-  instr="CLAUDE.md"
-fi
-
-# One section of the template into $instr. Missing: inserted before line $2, or appended
-# when $2 is empty. Present: kept; with --refresh, a section equal to that of a released
-# template is replaced by the current one.
-sync_section() { # heading, line the section goes before
-  local heading="$1" name="${1% (ALWAYS)}" text mine old="" tag tmp secfile
-  text="$(section_of "$heading" <"$TEMPLATE_DIR/AGENTS.md.jinja")"
-  if grep -q "^## $name" "$TARGET/$instr"; then
-    mine="$(section_of "$heading" <"$TARGET/$instr")"
-    if [ "$REFRESH" = 0 ] || [ "$mine" = "$text" ]; then
-      echo "kept: $instr (has $name)"
-      return 0
-    fi
-    # An empty one is a heading of the project's own, not the section of a release that had none.
-    if [ -n "$mine" ]; then
-      for tag in $(git -C "$SRC" tag --sort=version:refname); do
-        if [ "$(git -C "$SRC" show "$tag:template/AGENTS.md.jinja" 2>/dev/null | section_of "$heading")" = "$mine" ]; then
-          old="$tag"
-          break
-        fi
-      done
-    fi
-    if [ -z "$old" ]; then
-      echo "kept: $instr ($name differs from every released template; review by hand)"
-      return 0
-    fi
-    if [ "$DRY" = 0 ]; then
-      tmp="$(mktemp)"
-      secfile="$(mktemp)"
-      echo "$text" >"$secfile"
-      awk -v h="## $heading" -v secfile="$secfile" '
-        index($0, h) == 1 && !done { while ((getline line < secfile) > 0) print line; print ""; done = 1; skip = 1; next }
-        skip && /^## / { skip = 0 }
-        !skip { print }
-      ' "$TARGET/$instr" >"$tmp"
-      cat "$tmp" >"$TARGET/$instr"
-      rm -f "$tmp" "$secfile"
-    fi
-    echo "updated: $instr ($name was the template of $old)"
-  else
-    if [ "$DRY" = 0 ]; then
-      tmp="$(mktemp)"
-      secfile="$(mktemp)"
-      echo "$text" >"$secfile" # awk -v cannot carry newlines on every awk
-      if [ -n "$2" ]; then
-        awk -v at="$2" -v secfile="$secfile" 'NR == at { while ((getline line < secfile) > 0) print line; print "" } { print }' "$TARGET/$instr" >"$tmp"
-      else
-        {
-          cat "$TARGET/$instr"
-          [ -z "$(tail -c1 "$TARGET/$instr")" ] || echo
-          echo
-          echo "$text"
-        } >"$tmp"
-      fi
-      cat "$tmp" >"$TARGET/$instr" # keeps the file's mode and owner
-      rm -f "$tmp" "$secfile"
-    fi
-    echo "inserted: $instr ($name)"
-  fi
-}
-
-if [ -n "$instr" ]; then
-  # Feature milestones goes before "## Commits & PRs"; Labels right after Feature milestones.
-  sync_section "$FEATURES" "$(awk '/^## Commits & PRs/ { print NR; exit }' "$TARGET/$instr")"
-  sync_section "$LABELS" "$(awk 'on && /^## / { print NR; exit } /^## Feature milestones/ { on = 1 }' "$TARGET/$instr")"
-  if [ -n "$(section_of "$MODELS" <"$TEMPLATE_DIR/AGENTS.md.jinja")" ]; then
-    sync_section "$MODELS" "$(awk '/^## Commits & PRs/ { print NR; exit }' "$TARGET/$instr")"
-  fi
+  echo "note: CLAUDE.md holds the rules of this repository; move them to AGENTS.md by hand and leave the line @AGENTS.md"
 else
   render
   put AGENTS.md "$rendered/AGENTS.md"
@@ -473,8 +380,9 @@ else
   put CLAUDE.md "$rendered/CLAUDE.md"
 fi
 
-# The hooks and tiered agents: missing files are added; local variants are kept.
-files=(.githooks/post-checkout .githooks/post-checkout_test.sh)
+# The hooks, the check of the rules files and the tiered agents: missing files are added; local variants are kept.
+files=(.githooks/post-checkout .githooks/post-checkout_test.sh
+  scripts/check-rules.sh scripts/check-rules_test.sh .github/workflows/rules.yml)
 for agent in deep-researcher infra-worker trivial-worker; do
   f=".claude/agents/$agent.md"
   [ ! -f "$TEMPLATE_DIR/$f" ] || files+=("$f")

@@ -67,6 +67,13 @@ check "setup-tasks.sh gives the tasks template" $? "$(
   head -c 300 "$tmp/out"
 )"
 
+echo "copier update leaves the rules a project wrote alone"
+skipped="$(awk '/^_skip_if_exists:/ { on = 1; next } on && !/^  - / { exit } on { print $2 }' "$root/copier.yml")"
+for own in AGENTS.md CLAUDE.md .specify/memory/constitution.md .specify/memory/.constitution-template.json; do
+  grep -qxF -- "$own" <<<"$skipped"
+  check "$own is in _skip_if_exists of copier.yml" $? "$skipped"
+done
+
 echo "clarify and checklist are in both skill sets"
 for c in clarify checklist; do
   [ -f "$kit/.claude/skills/speckit-$c/SKILL.md" ] && [ -f "$kit/.agents/skills/speckit-$c/SKILL.md" ]

@@ -4,7 +4,7 @@
 # spec-kit + git/milestone development process already wired in.
 #
 # It lays down:
-#   AGENTS.md             generic process (Boundaries/Milestones/Commits/Release) + project placeholders
+#   AGENTS.md             the rules of the repository alone, as placeholders to fill
 #   CLAUDE.md             -> @AGENTS.md
 #   .claude/settings.json the model pins of the tiers
 #   .githooks/post-checkout          + its suite — what a new worktree gets of AGENTS.md and CLAUDE.md
@@ -18,7 +18,7 @@
 #        [--tagline "<one-liner>"] [--speckit] [--git] [--force]
 #
 # Flags:
-#   --org <owner/repo>  GitHub repo for the milestone gh-api references (substituted into AGENTS.md)
+#   --org <owner/repo>  GitHub repo; its name goes into the release command of AGENTS.md
 #   --name "<...>"      project name (AGENTS.md title)
 #   --tagline "<...>"   one-line description under the title
 #   --speckit           also run setup-speckit.sh in the target (needs `specify` CLI + network)
@@ -94,12 +94,12 @@ copy() {
 
 mkdir -p "$TARGET/specs" "$TARGET/.specify" "$TARGET/.claude/hooks" "$TARGET/.githooks" "$TARGET/scripts"
 
-# AGENTS.md with placeholder substitution (ORG_REPO / PROJECT_NAME / PROJECT_TAGLINE).
+# AGENTS.md with placeholder substitution (REPO / PROJECT_NAME / PROJECT_TAGLINE).
 agents_dst="$TARGET/AGENTS.md"
 if [ -e "$agents_dst" ] && [ "$FORCE" -ne 1 ]; then
   echo "  – skip (exists): AGENTS.md   (use --force to overwrite)"
 else
-  sed -e "s|{{ORG_REPO}}|$ORG|g" \
+  sed -e "s|{{REPO}}|${ORG#*/}|g" \
     -e "s|{{PROJECT_NAME}}|$NAME|g" \
     -e "s|{{PROJECT_TAGLINE}}|$TAGLINE|g" \
     "$HERE/templates/AGENTS.md" >"$agents_dst"
@@ -146,8 +146,7 @@ fi
 cat <<EOF
 
 Done. Next:
-  1. Open $TARGET/AGENTS.md and fill the {{...}} placeholders above the '---'
-     (Role, Stack, Commands, Structure, Architecture, Test Model).
+  1. Open $TARGET/AGENTS.md and fill the {{...}} placeholders.
   2. If not done: install spec-kit -> ( cd "$TARGET" && bash setup-speckit.sh )
   3. Create the GitHub repo as $ORG (no milestones: a release is a business milestone of the backlog).
 EOF

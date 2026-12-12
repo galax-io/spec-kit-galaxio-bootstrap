@@ -25,13 +25,13 @@ jobs:
           persist-credentials: false
       - name: lint
         run: |
-          for f in setup-speckit.sh bootstrap.sh scripts/adopt.sh scripts/build-speckit-kit.sh scripts/build-speckit-layer.sh template/scripts/check-speckit.sh; do
+          for f in setup-speckit.sh bootstrap.sh scripts/*.sh template/scripts/*.sh .githooks/post-checkout; do
             bash -n "$f"
           done
       - name: tests
         run: |
           rc=0
-          for t in .githooks/*_test.sh scripts/*_test.sh template/scripts/check-speckit_test.sh; do
+          for t in .githooks/*_test.sh scripts/*_test.sh template/scripts/*_test.sh; do
             bash "$t" || rc=1
           done
           [ "$rc" = 0 ]
