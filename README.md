@@ -3,11 +3,12 @@
 Galaxio's working scratch template for spinning up a new project with our
 **standard development process already wired in** — spec-kit (the same skills of Claude Code and Codex in every repository),
 the release workflow (trunk-based: all work on `main`, `release/X.Y.0` cut from `main` at the release and kept for its patches; phases `prepare`, `publish`),
-and a stack-agnostic `AGENTS.md`/`CLAUDE.md`. Since v0.23.0 there is no linkage gate: a version holds what `main`
+the form of `AGENTS.md`, `CLAUDE.md` and the constitution, with a check of it in CI. Since v0.23.0 there is no linkage gate: a version holds what `main`
 held when its branch was cut (BCKLG-1038), not what a PR's link says.
 
-The stack does not matter. The *process* is the same for every project, so this
-repo captures the process once and stamps it into any new project.
+The stack does not matter. `AGENTS.md` of a project speaks of that project only; the organization's
+process (milestones, labels, commits, models) is written once, in `galax-io/galaxio-sdlc-backlog`, and
+is not copied into repositories.
 
 ## Usage
 
@@ -38,7 +39,7 @@ copier update --trust
 
 Copier 3-way-merges the new template version against your local edits using the
 `.copier-answers.yml` it dropped at scaffold time (keep that file committed). Your
-filled-in `AGENTS.md` sections survive; new process rules land.
+`AGENTS.md`, `CLAUDE.md` and constitution are never replaced.
 
 ### Copier gotchas
 
@@ -70,27 +71,40 @@ scripts/adopt.sh --dry-run --org-repo galax-io/<repo> ~/code/<repo>   # what it 
 scripts/adopt.sh --org-repo galax-io/<repo> --tagline "…" ~/code/<repo>
 ```
 
-It never replaces a file the repository has. The "Feature milestones (ALWAYS)" section is inserted
-into the existing `AGENTS.md` (into `CLAUDE.md` when that is where the project keeps its own
-guidance), before "## Commits & PRs", and the "Labels (ALWAYS)" section right after it.
-The "Agents & Models (ALWAYS)" section is also inserted before "## Commits & PRs".
-A section the file already has is kept; the missing post-checkout hook and the three tiered agents are added; a file that
-exists is kept and reported as "same as" or "differs from" the template so the difference can be
-reviewed; a missing `AGENTS.md` is rendered with copier. It creates no `.copier-answers.yml` and
-does not touch `.claude/settings.json`. Running it twice changes nothing.
+It never replaces a file the repository has. An existing `AGENTS.md` is kept as it is; a missing one is
+rendered with copier, unless `CLAUDE.md` holds the repository's own rules: those are moved to `AGENTS.md`
+by hand. The missing post-checkout hook, the check of the rules files (`scripts/check-rules.sh`, its test and
+`.github/workflows/rules.yml`) and the three tiered agents are added; a file that exists is kept and reported
+as "same as" or "differs from" the template so the difference can be reviewed. It creates no
+`.copier-answers.yml` and does not touch `.claude/settings.json`. Running it twice changes nothing.
 
-`--refresh` also brings up to date what an earlier run put there: a hook file, one of the three tiered agents,
-or a Feature milestones, Labels or Agents & Models section, that equals the
-template of some released tag is replaced by the current one; one that equals no release is a local variant and
-is kept, with a note. It needs a checkout of this repository with its tags.
+`--refresh` also brings up to date what an earlier run put there: a hook file, a file of the rules check or one of
+the three tiered agents that equals the template of some released tag is replaced by the current one; one that equals
+no release is a local variant and is kept, with a note. It needs a checkout of this repository with its tags.
 
 A repository adopted before v0.23.0 keeps the linkage gate's files (`scripts/check-linkage.sh`, `.claude/hooks/linkage-guard.sh`, `.githooks/pre-push`, `.github/workflows/linkage.yml` and their tests) until it removes them; `copier update` to v0.23.0 removes them, together with the hook's line in `.claude/settings.json`, and the secret `BACKLOG_READ_TOKEN` is then deleted from the repository.
+
+## The form of the rules files
+
+Every harness reads the rules by itself, in every call: Codex and agy read `AGENTS.md`, Claude Code reads
+`CLAUDE.md`, whose one line `@AGENTS.md` brings it in. `scripts/check-rules.sh` holds the form, and the `rules`
+workflow runs it on every pull request:
+
+- `AGENTS.md` has Role, Stack, Commands, Structure, Test Model and Boundaries (Architecture, Release and others when
+  there is something to say), at least one `# lint`, `# test` or `# release-check` line, and at most 24 000 bytes:
+  agy cuts a longer file and loses its end;
+- no section of the organization's process is in it: Milestones, Feature milestones, Labels, Task number,
+  Commits & PRs, Agents & Models, Release Process;
+- the constitution has Core Principles and Governance, as in Spec Kit's template.
+
+These files are the repository's own: neither `copier update` nor `adopt.sh` changes one that exists. So **an existing
+repository moves to this form by hand, once**, in the pull request that brings the check: `bash scripts/check-rules.sh`
+names the sections of the process to delete and the ones that are missing.
 
 ## What you get in a scaffolded project
 
 ```
-AGENTS.md              # process (Boundaries / Milestones / Commits & PRs / Release)
-                       #   + project placeholders (Role / Stack / Commands / Structure / …)
+AGENTS.md              # the rules of this repository (Role / Stack / Commands / Structure / …)
 CLAUDE.md              # -> @AGENTS.md
 .claude/
   settings.json        # model alias pins (env)
@@ -100,20 +114,22 @@ CLAUDE.md              # -> @AGENTS.md
 scripts/
   release-phase.sh     # the phases prepare / publish of .github/workflows/release-build.yml
   check-speckit.sh     # fails when the Spec Kit kit differs from the template's
+  check-rules.sh       # fails when AGENTS.md, CLAUDE.md or the constitution loses its form
 .claude/skills/speckit-*    # the Spec Kit kit: skills of Claude Code ...
 .agents/skills/speckit-*    # ... and of Codex, 38 each, identical in every project
 .specify/              # the kit's scripts, templates, extensions, hooks; speckit-kit.sha256 lists every file
 .specify/memory/       # the project's own constitution (starting point only; never replaced)
 .github/workflows/speckit.yml   # runs check-speckit.sh on every pull request
+.github/workflows/rules.yml     # runs check-rules.sh on every pull request
 specs/
 .gitignore
 ```
 
 ## Model tiers
 
-Work is routed by the reasoning it needs (see `AGENTS.md` → Agents & Models),
-always on the newest model of each class: deep work (complex code, reviews,
-research, specs, plans) runs on `claude-opus-5-5` / Codex `gpt-6.2-sol` /
+Work is routed by the reasoning it needs, always on the newest model of each
+class: deep work (complex code, reviews, research, specs, plans) runs on
+`claude-opus-5-5` / Codex `gpt-6.2-sol` /
 Google `gemini-4-neon` at xhigh effort; light work (task generation, mechanical
 infra) on `claude-sonnet-5-5` / Codex `gpt-6.1-terra` / Google
 `gemini-4-hydrogen` at high effort; trivial work (simple edits, context,
