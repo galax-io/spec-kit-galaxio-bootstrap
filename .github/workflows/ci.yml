@@ -28,6 +28,8 @@ jobs:
           for f in setup-speckit.sh bootstrap.sh scripts/*.sh template/scripts/*.sh .githooks/post-checkout; do
             bash -n "$f"
           done
+      - name: this repository's rules files have the form it ships
+        run: bash template/scripts/check-rules.sh
       - name: tests
         run: |
           rc=0
