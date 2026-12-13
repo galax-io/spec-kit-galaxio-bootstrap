@@ -113,8 +113,11 @@ new_repo all
 printf '## Labels (ALWAYS)\n' >"$d/AGENTS.md"
 rm "$d/CLAUDE.md"
 run
-[ "$rc" = 1 ] && [ "$(grep -cE '^(MISSING|PROCESS) ' <<<"$out")" = 9 ]
-if [ $? = 0 ]; then ok "every problem is named in one run"; else bad "every problem is named in one run" "$out"; fi
+if [ "$rc" = 1 ] && [ "$(grep -cE '^(MISSING|PROCESS) ' <<<"$out")" = 9 ]; then
+  ok "every problem is named in one run"
+else
+  bad "every problem is named in one run" "$out"
+fi
 
 new_repo subdir
 mkdir -p "$d/a/b" && git -C "$d" init -q
