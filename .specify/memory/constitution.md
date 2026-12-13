@@ -106,7 +106,8 @@ Every behavior change is driven by a test that failed first, and code comments s
   exists, and a deliberate-mutant spot check where it does not.
 - **Documentation-only comments:** comments in code are strictly for documentation (public API docs,
   docstrings, contract docs); never write comments to explain hacks, workarounds, or unclear code — fix
-  the code or design instead.
+  the code or design instead. Where the code you change holds such a comment, remove it and rework the
+  code it excuses.
 - **A script's rule is what its hermetic suite asserts:** a documented rule with no failing-then-passing case is not
   enforced.
 
@@ -151,4 +152,4 @@ every one of them, and agy cuts a file that is too long and loses its end.
   expanded; PATCH — wording with no change of meaning.
 - A plan's Constitution Check names only the principles the change touches.
 
-**Version**: 4.0.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-13
+**Version**: 4.1.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-13
