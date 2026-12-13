@@ -22,6 +22,8 @@ Copier (Jinja2 templates) + bash. No compiled artifact: the deliverable is `temp
 # speckit scripts/build-speckit-kit.sh [--check]   # regenerate the kit in template/ (network); --check fails when it is stale
 ```
 
+A change is done when the tests above pass and the jobs of `lefthook.yml`, the formatters and linters, find nothing; run them by hand where the hook does not run.
+
 ## Structure
 
 - `copier.yml` — questions, stack-driven Jinja defaults, post-gen tasks

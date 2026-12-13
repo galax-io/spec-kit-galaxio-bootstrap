@@ -95,6 +95,8 @@ workflow runs it on every pull request:
   agy cuts a longer file and loses its end;
 - no `# lint` line is among the commands: formatters and linters are the jobs of `lefthook.yml`; the pre-commit hook
   runs them on what a commit stages, and the `format` workflow runs the same jobs on every file;
+- under the commands it says when a change is done: the tests pass and the jobs of `lefthook.yml` find nothing. The
+  check does not look for this sentence;
 - no section of the organization's process is in it: Milestones, Feature milestones, Labels, Task number,
   Commits & PRs, Agents & Models, Release Process;
 - the constitution has Core Principles and Governance, as in Spec Kit's template.
