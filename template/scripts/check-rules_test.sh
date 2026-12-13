@@ -70,12 +70,13 @@ done
 
 new_repo no-check
 sed '/^# test/d' "$d/AGENTS.md" >"$d/new" && mv "$d/new" "$d/AGENTS.md"
-fails "no command that checks the repository is found" "MISSING AGENTS.md: a '# lint', '# test' or '# release-check' line under ## Commands"
-for line in lint release-check; do
-  new_repo "check-$line"
-  sed "s/^# test /# $line /" "$d/AGENTS.md" >"$d/new" && mv "$d/new" "$d/AGENTS.md"
-  passes "a '# $line' line is enough"
-done
+fails "no command that checks the repository is found" "MISSING AGENTS.md: a '# test' or '# release-check' line under ## Commands"
+new_repo check-release-check
+sed "s/^# test /# release-check /" "$d/AGENTS.md" >"$d/new" && mv "$d/new" "$d/AGENTS.md"
+passes "a '# release-check' line is enough"
+new_repo lint-line
+sed 's/^# test .*/&\n# lint    go vet .\/.../' "$d/AGENTS.md" | awk '{ gsub(/\\n/, "\n"); print }' >"$d/new" && mv "$d/new" "$d/AGENTS.md"
+fails "a linter among the commands is found" "LINT AGENTS.md: a '# lint' line; linters run in lefthook.yml and in CI"
 
 new_repo size-limit
 printf '%*s' "$((24000 - $(wc -c <"$d/AGENTS.md")))" '' >>"$d/AGENTS.md"

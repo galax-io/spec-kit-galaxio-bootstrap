@@ -91,8 +91,10 @@ Every harness reads the rules by itself, in every call: Codex and agy read `AGEN
 workflow runs it on every pull request:
 
 - `AGENTS.md` has Role, Stack, Commands, Structure, Test Model and Boundaries (Architecture, Release and others when
-  there is something to say), at least one `# lint`, `# test` or `# release-check` line, and at most 24 000 bytes:
+  there is something to say), at least one `# test` or `# release-check` line, and at most 24 000 bytes:
   agy cuts a longer file and loses its end;
+- no `# lint` line is among the commands: formatters and linters are the jobs of `lefthook.yml`; the pre-commit hook
+  runs them on what a commit stages, and the `format` workflow runs the same jobs on every file;
 - no section of the organization's process is in it: Milestones, Feature milestones, Labels, Task number,
   Commits & PRs, Agents & Models, Release Process;
 - the constitution has Core Principles and Governance, as in Spec Kit's template.
@@ -115,12 +117,16 @@ scripts/
   release-phase.sh     # the phases prepare / publish of .github/workflows/release-build.yml
   check-speckit.sh     # fails when the Spec Kit kit differs from the template's
   check-rules.sh       # fails when AGENTS.md, CLAUDE.md or the constitution loses its form
+  install-hooks.sh     # turns the hooks on, once per clone
+lefthook.yml           # the formatters and linters of the stack: the jobs of the pre-commit hook
+.githooks/             # pre-commit (lefthook), post-checkout (the rules files of a new worktree)
 .claude/skills/speckit-*    # the Spec Kit kit: skills of Claude Code ...
 .agents/skills/speckit-*    # ... and of Codex, 38 each, identical in every project
 .specify/              # the kit's scripts, templates, extensions, hooks; speckit-kit.sha256 lists every file
 .specify/memory/       # the project's own constitution (starting point only; never replaced)
 .github/workflows/speckit.yml   # runs check-speckit.sh on every pull request
 .github/workflows/rules.yml     # runs check-rules.sh on every pull request
+.github/workflows/format.yml    # runs the jobs of lefthook.yml on every file
 specs/
 .gitignore
 ```

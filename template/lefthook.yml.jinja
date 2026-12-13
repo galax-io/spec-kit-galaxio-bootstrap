@@ -1,0 +1,38 @@
+# Formats and lints what a commit stages. Run by .githooks/pre-commit; enable it with scripts/install-hooks.sh.
+# CI runs the same jobs on every file (.github/workflows/format.yml), so a linter is named here and nowhere else.
+pre-commit:
+  # generated elsewhere and kept byte for byte
+  exclude:
+    - ".specify/**"
+    - ".claude/skills/**"
+    - ".agents/skills/**"
+  jobs:
+    - name: shell
+      glob: "*.sh"
+      run: shfmt -i 2 -ci -w {staged_files}
+      stage_fixed: true
+{%- if stack == 'go' %}
+    - name: go
+      glob: "*.go"
+      run: gofmt -w {staged_files}
+      stage_fixed: true
+    - name: vet
+      glob: "*.go"
+      run: go vet ./...
+{%- elif stack == 'python' %}
+    - name: python
+      glob: "*.py"
+      run: ruff format {staged_files}
+      stage_fixed: true
+    - name: ruff
+      glob: "*.py"
+      run: ruff check {staged_files}
+{%- elif stack == 'scala-sbt' %}
+    # TODO uncomment with the scalafmt plugin in project/plugins.sbt, and add sbt to format.yml
+    # - name: scala
+    #   glob: "*.{scala,sbt}"
+    #   run: sbt -batch --server scalafmtAll scalafmtSbt
+    #   stage_fixed: true
+{%- else %}
+    # TODO the formatter and the linter of the project, with their tools in format.yml
+{%- endif %}

@@ -69,9 +69,21 @@ check "setup-tasks.sh gives the tasks template" $? "$(
 
 echo "copier update leaves the rules a project wrote alone"
 skipped="$(awk '/^_skip_if_exists:/ { on = 1; next } on && !/^  - / { exit } on { print $2 }' "$root/copier.yml")"
-for own in AGENTS.md CLAUDE.md .specify/memory/constitution.md .specify/memory/.constitution-template.json; do
+for own in AGENTS.md CLAUDE.md .specify/memory/constitution.md .specify/memory/.constitution-template.json \
+  lefthook.yml .githooks/pre-commit scripts/install-hooks.sh .github/workflows/format.yml; do
   grep -qxF -- "$own" <<<"$skipped"
   check "$own is in _skip_if_exists of copier.yml" $? "$skipped"
+done
+
+echo "linters and formatters run in the hook and in CI, not from AGENTS.md"
+named="$(grep -nE '^ *# *(lint|format) ' "$root/copier.yml" "$root/template/AGENTS.md.jinja")"
+[ -z "$named" ]
+check "no stack names a linter or a formatter among the commands" $? "$named"
+grep -qF 'lefthook run pre-commit --all-files' "$root/template/.github/workflows/format.yml.jinja"
+check "the format workflow runs the jobs of the hook on every file" $? ""
+for shared in .githooks/pre-commit scripts/install-hooks.sh; do
+  cmp -s "$root/$shared" "$root/template/$shared" && [ -x "$root/template/$shared" ]
+  check "$shared is the one this repository uses" $? ""
 done
 
 echo "clarify and checklist are in both skill sets"
