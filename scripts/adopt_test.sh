@@ -6,7 +6,7 @@
 # renders the two files the script asks it for. What is under test is the promise of
 # adopt.sh: it brings the process into a repository that was not made from the
 # template WITHOUT replacing anything the repository already has — a file that exists,
-# AGENTS.md too, is kept byte for byte; missing hooks, tiered agents and the check of
+# AGENTS.md too, is kept byte for byte; missing hooks, the researcher agent and the check of
 # the rules files are added, and running it twice changes nothing.
 
 # shellcheck disable=SC2046
@@ -200,9 +200,7 @@ mkdir -p "$tpl2/template/scripts" "$tpl2/template/.claude/hooks" "$tpl2/template
   mk() { # version label — the template at that version
     printf '# {{ project_name }}\n\nRole %s.\n' "$1" >template/AGENTS.md.jinja
     mkdir -p template/.claude/agents
-    for agent in deep-researcher infra-worker trivial-worker; do
-      printf 'model: model-%s\neffort: high\n' "$1" >"template/.claude/agents/$agent.md"
-    done
+    printf 'model: model-%s\neffort: high\n' "$1" >template/.claude/agents/deep-researcher.md
     printf '# {{ project_name }}\n' >template/CLAUDE.md.jinja
     for f in .githooks/post-checkout .githooks/post-checkout_test.sh scripts/check-rules.sh scripts/check-rules_test.sh .github/workflows/rules.yml; do
       printf '#!/usr/bin/env bash\n# %s %s\n' "$f" "$1" >"template/$f"
@@ -230,20 +228,20 @@ run2() { # adopt.sh arguments against the template that has history
 new_repo agents-missing
 write AGENTS.md $'# Mine\n'
 run2 "$repo"
-check "agents: normal adoption adds all three agent files" $(cmp -s "$repo/.claude/agents/deep-researcher.md" "$tpl2/template/.claude/agents/deep-researcher.md" && cmp -s "$repo/.claude/agents/infra-worker.md" "$tpl2/template/.claude/agents/infra-worker.md" && cmp -s "$repo/.claude/agents/trivial-worker.md" "$tpl2/template/.claude/agents/trivial-worker.md" && echo 0 || echo 1) "out=$out"
+check "agents: normal adoption adds the researcher agent" $(cmp -s "$repo/.claude/agents/deep-researcher.md" "$tpl2/template/.claude/agents/deep-researcher.md" && echo 0 || echo 1) "out=$out"
 before=$(snapshot)
 run2 "$repo"
 check "agents: normal adoption is idempotent" $([ "$(snapshot)" = "$before" ] && echo 0 || echo 1) "out=$out"
 
 new_repo refresh-agents
 write AGENTS.md $'# {{ project_name }}\n\nRole one.\n'
-write .claude/agents/infra-worker.md $'model: model-one\neffort: high\n'
+write .claude/agents/deep-researcher.md $'model: model-one\neffort: high\n'
 before=$(snapshot)
 run2 --refresh --dry-run "$repo"
 check "agents: dry-run preserves every file" $([ "$(snapshot)" = "$before" ] && echo 0 || echo 1) "out=$out"
-check "agents: dry-run reports the agent update" $(has 'updated: .claude/agents/infra-worker.md (was the template of v0.1.0)' && echo 0 || echo 1) "out=$out"
+check "agents: dry-run reports the agent update" $(has 'updated: .claude/agents/deep-researcher.md (was the template of v0.1.0)' && echo 0 || echo 1) "out=$out"
 run2 --refresh "$repo"
-check "agents: refresh updates the old agent pin" $(cmp -s "$repo/.claude/agents/infra-worker.md" "$tpl2/template/.claude/agents/infra-worker.md" && echo 0 || echo 1) "out=$out"
+check "agents: refresh updates the old agent pin" $(cmp -s "$repo/.claude/agents/deep-researcher.md" "$tpl2/template/.claude/agents/deep-researcher.md" && echo 0 || echo 1) "out=$out"
 check "agents: refresh leaves AGENTS.md alone" $(grep -qx 'Role one.' "$repo/AGENTS.md" && grep -qx 'kept: AGENTS.md' <<<"$out" && echo 0 || echo 1) "$(cat "$repo/AGENTS.md")"
 before=$(snapshot)
 run2 --refresh "$repo"
@@ -251,9 +249,9 @@ check "agents: repeated refresh changes nothing" $([ "$(snapshot)" = "$before" ]
 
 new_repo refresh-agents-local
 write AGENTS.md $'# Mine\n'
-write .claude/agents/infra-worker.md $'model: our-local-model\neffort: low\n'
+write .claude/agents/deep-researcher.md $'model: our-local-model\neffort: low\n'
 run2 --refresh "$repo"
-check "agents: local agent pin is kept and reported" $([ "$(cat "$repo/.claude/agents/infra-worker.md")" = $'model: our-local-model\neffort: low' ] && has 'kept: .claude/agents/infra-worker.md (differs from every released template)' && echo 0 || echo 1) "out=$out"
+check "agents: local agent pin is kept and reported" $([ "$(cat "$repo/.claude/agents/deep-researcher.md")" = $'model: our-local-model\neffort: low' ] && has 'kept: .claude/agents/deep-researcher.md (differs from every released template)' && echo 0 || echo 1) "out=$out"
 gate_at() { # relative path, version label — the content a template of that version put there
   printf '#!/usr/bin/env bash\n# %s %s\n' "$1" "$2"
 }

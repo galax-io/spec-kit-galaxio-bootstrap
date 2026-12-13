@@ -74,12 +74,12 @@ scripts/adopt.sh --org-repo galax-io/<repo> --tagline "…" ~/code/<repo>
 It never replaces a file the repository has. An existing `AGENTS.md` is kept as it is; a missing one is
 rendered with copier, unless `CLAUDE.md` holds the repository's own rules: those are moved to `AGENTS.md`
 by hand. The missing post-checkout hook, the check of the rules files (`scripts/check-rules.sh`, its test and
-`.github/workflows/rules.yml`) and the three tiered agents are added; a file that exists is kept and reported
+`.github/workflows/rules.yml`) and the `deep-researcher` agent are added; a file that exists is kept and reported
 as "same as" or "differs from" the template so the difference can be reviewed. It creates no
 `.copier-answers.yml` and does not touch `.claude/settings.json`. Running it twice changes nothing.
 
 `--refresh` also brings up to date what an earlier run put there: a hook file, a file of the rules check or one of
-the three tiered agents that equals the template of some released tag is replaced by the current one; one that equals
+the `deep-researcher` agent that equals the template of some released tag is replaced by the current one; one that equals
 no release is a local variant and is kept, with a note. It needs a checkout of this repository with its tags.
 
 A repository adopted before v0.23.0 keeps the linkage gate's files (`scripts/check-linkage.sh`, `.claude/hooks/linkage-guard.sh`, `.githooks/pre-push`, `.github/workflows/linkage.yml` and their tests) until it removes them; `copier update` to v0.23.0 removes them, together with the hook's line in `.claude/settings.json`, and the secret `BACKLOG_READ_TOKEN` is then deleted from the repository.
@@ -129,8 +129,6 @@ CLAUDE.md              # -> @AGENTS.md
 .claude/
   settings.json        # model alias pins (env)
   agents/deep-researcher.md  # claude-opus-5-5 at xhigh, read-only research + Codex second opinion
-  agents/infra-worker.md     # claude-sonnet-5-5 at high, mechanical changes of the light tier
-  agents/trivial-worker.md   # claude-haiku-5-5 at high, very simple work of the trivial tier
 scripts/
   release-phase.sh     # the phases prepare / publish of .github/workflows/release-build.yml
   check-speckit.sh     # fails when the Spec Kit kit differs from the template's

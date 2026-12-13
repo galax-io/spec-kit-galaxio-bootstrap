@@ -25,13 +25,13 @@ It never replaces a file the repository has:
               a test belongs to its script.
   the rules   scripts/check-rules.sh, its test and .github/workflows/rules.yml, which check the
               form of AGENTS.md, CLAUDE.md and the constitution: the same rule.
-  agents      .claude/agents/{deep-researcher,infra-worker,trivial-worker}.md:
-              each is added when missing; existing files follow the same refresh rule.
+  agent       .claude/agents/deep-researcher.md:
+              added when missing; an existing file follows the same refresh rule.
 It never creates .copier-answers.yml: a later `copier update` would take the
 differences for local edits.
 
 --refresh   also bring what an earlier run of this script put there up to the current
-              template: a hook file, a tiered agent file or a file of the rules check that
+              template: a hook file, the agent file or a file of the rules check that
               equals the template of some released tag is replaced by the current one ("updated:");
               one that equals no release is a local variant and is kept ("kept:").
               AGENTS.md is the repository's own and is never refreshed.
@@ -380,13 +380,11 @@ else
   put CLAUDE.md "$rendered/CLAUDE.md"
 fi
 
-# The hooks, the check of the rules files and the tiered agents: missing files are added; local variants are kept.
+# The hooks, the check of the rules files and the researcher agent: missing files are added; local variants are kept.
 files=(.githooks/post-checkout .githooks/post-checkout_test.sh
   scripts/check-rules.sh scripts/check-rules_test.sh .github/workflows/rules.yml)
-for agent in deep-researcher infra-worker trivial-worker; do
-  f=".claude/agents/$agent.md"
-  [ ! -f "$TEMPLATE_DIR/$f" ] || files+=("$f")
-done
+agent=.claude/agents/deep-researcher.md
+[ ! -f "$TEMPLATE_DIR/$agent" ] || files+=("$agent")
 for f in "${files[@]}"; do
   # A test belongs to its hook (a hook has no .sh): next to a hook that differs from the
   # template, the template's test would assert behaviour the hook lacks.
