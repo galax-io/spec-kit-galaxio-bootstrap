@@ -9,7 +9,7 @@
 #   .claude/settings.json the model pins of the tiers
 #   .githooks/post-checkout          + its suite — what a new worktree gets of AGENTS.md and CLAUDE.md
 #   setup-speckit.sh      spec-kit extension/preset installer
-#   .claude/agents/       tiered sub-agents (deep-researcher, infra-worker, trivial-worker)
+#   .claude/agents/       the deep-researcher sub-agent
 #   specs/  .specify/     spec-kit working dirs
 #   .gitignore
 #
@@ -113,8 +113,6 @@ copy "$HERE/hooks/post-checkout" ".githooks/post-checkout"
 copy "$HERE/hooks/post-checkout_test.sh" ".githooks/post-checkout_test.sh"
 copy "$HERE/setup-speckit.sh" "setup-speckit.sh"
 copy "$HERE/.claude/agents/deep-researcher.md" ".claude/agents/deep-researcher.md"
-copy "$HERE/.claude/agents/infra-worker.md" ".claude/agents/infra-worker.md"
-copy "$HERE/.claude/agents/trivial-worker.md" ".claude/agents/trivial-worker.md"
 
 chmod +x "$TARGET/.githooks/post-checkout" "$TARGET/.githooks/post-checkout_test.sh" \
   "$TARGET/setup-speckit.sh" 2>/dev/null || true
