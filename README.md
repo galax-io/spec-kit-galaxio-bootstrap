@@ -84,6 +84,22 @@ no release is a local variant and is kept, with a note. It needs a checkout of t
 
 A repository adopted before v0.23.0 keeps the linkage gate's files (`scripts/check-linkage.sh`, `.claude/hooks/linkage-guard.sh`, `.githooks/pre-push`, `.github/workflows/linkage.yml` and their tests) until it removes them; `copier update` to v0.23.0 removes them, together with the hook's line in `.claude/settings.json`, and the secret `BACKLOG_READ_TOKEN` is then deleted from the repository.
 
+## The security settings of a repository
+
+A file of the template cannot carry them, and GitHub's free plan has no rulesets of an organization, so a new
+repository gets them by a command, once:
+
+```bash
+scripts/protect.sh --dry-run galax-io/<repo>   # what it would do
+scripts/protect.sh galax-io/<repo>             # needs admin rights
+```
+
+It adds two rulesets, `main` (no deletion, no force push, changes through a pull request) and `release tags`
+(a tag `v*` is neither deleted nor moved), and turns on the Dependabot alerts and security updates. A ruleset that
+exists is kept; one that names no branch is an error, because it protects nothing. Delete the pull request rule
+where a release workflow pushes to `main`. Secret scanning and CodeQL come from the organization's security
+configuration, which every new public repository gets by itself.
+
 ## The form of the rules files
 
 Every harness reads the rules by itself, in every call: Codex and agy read `AGENTS.md`, Claude Code reads

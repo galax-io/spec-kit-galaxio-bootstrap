@@ -35,6 +35,7 @@ A change is done when the tests above pass and the jobs of `lefthook.yml`, the f
 - `setup-speckit.sh` — installs Spec Kit for Claude Code and Codex; run by `scripts/build-speckit-kit.sh`
 - `scripts/build-speckit-kit.sh` — generates the kit in `template/` (`.claude/skills`, `.agents/skills`, `.specify/`)
 - `scripts/adopt.sh` — brings the template into an existing repository without replacing its files
+- `scripts/protect.sh` — the rulesets and Dependabot settings of a repository, which no file can carry
 - `bootstrap.sh` + `templates/` + `hooks/` — the scaffold without Copier; `templates/AGENTS.md` says what `template/AGENTS.md.jinja` says, `hooks/` is byte-identical to `.githooks/`
 - `README.md` — usage, the Spec Kit component table, gotchas
 
