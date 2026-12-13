@@ -120,6 +120,13 @@ for skill in .specify/extensions/worktrees/commands/speckit.worktrees.create.md 
   check "$skill runs .specify/extensions/worktrees/scripts/bash/create-worktree.sh" $? ""
 done
 
+echo "speckit-specify makes no branch and no worktree: their hooks are off"
+hooks="$(awk '/^  [a-z_]+:$/ { event = $1 } /^    command:/ { command = $2 } /^    enabled:/ { print event, command, $2 }' "$kit/.specify/extensions.yml")"
+for hook in "before_specify: speckit.git.feature" "after_specify: speckit.worktrees.create"; do
+  grep -qxF "$hook false" <<<"$hooks"
+  check "$hook is off" $? "$(grep -F "$hook" <<<"$hooks")"
+done
+
 echo "without SPECKIT_HOOKS a hook works as before"
 dir="$(fixture plain)"
 (cd "$dir" && env -u SPECKIT_HOOKS ./.specify/extensions/git/scripts/bash/create-new-feature-branch.sh --json --short-name probe probe-feature >/dev/null 2>&1)

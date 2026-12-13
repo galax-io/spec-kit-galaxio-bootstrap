@@ -130,56 +130,31 @@ run_integration "codex skills" use codex
 run_integration "claude skills (default)" use claude
 
 echo
-echo "==> Disable mandatory tdd before_implement hook in .specify/extensions.yml"
-# Workflow runs speckit-tdd-run as its own agent node before speckit-implement (BCKLG-1161);
-# keep tdd's before_implement hook disabled so implement does not run tdd-run a second time.
+echo "==> Hooks off in .specify/extensions.yml"
+# A skill skips a hook with `enabled: false`; its command still runs by hand.
+# - git.feature names a branch 001-<name>; the branches here are named by the task.
+# - worktrees.create: the working copy is made before the skill starts, by a person or the engine.
+# - tdd.run before implement is a node of its own in the Workflow.
+HOOKS_OFF=(speckit.git.feature speckit.worktrees.create before_implement:speckit.tdd.run)
 EXT_YML=".specify/extensions.yml"
-if [[ -f "$EXT_YML" ]]; then
-  ext_tmp="$(mktemp "$EXT_YML.XXXXXX")"
-  if awk '
-    /^  before_implement:/ { in_bi = 1; in_tdd = 0; print; next }
-    in_bi && (/^  [a-zA-Z0-9_-]+:/ || /^[a-zA-Z]/) {
-      if (in_tdd && !saw_enabled) print "    enabled: false"
-      in_bi = 0; in_tdd = 0
-    }
-    in_bi && /^  - extension: tdd$/ {
-      in_tdd = 1; saw_enabled = 0; print; next
-    }
-    in_bi && in_tdd && /^  - / {
-      if (!saw_enabled) print "    enabled: false"
-      in_tdd = 0
-    }
-    in_bi && in_tdd && /^    enabled:/ {
-      print "    enabled: false"
-      saw_enabled = 1
-      next
-    }
-    { print }
-    END {
-      if (in_bi && in_tdd && !saw_enabled) print "    enabled: false"
-    }
-  ' "$EXT_YML" >"$ext_tmp" && mv -f "$ext_tmp" "$EXT_YML"; then
-    if awk '
-      /^  before_implement:/ { in_bi = 1; in_tdd = 0; next }
-      in_bi && (/^  [a-zA-Z0-9_-]+:/ || /^[a-zA-Z]/) { in_bi = 0; in_tdd = 0 }
-      in_bi && /^  - extension: tdd$/ { in_tdd = 1; next }
-      in_bi && in_tdd && /^  - / { in_tdd = 0 }
-      in_bi && in_tdd && /^    enabled: false$/ { ok = 1 }
-      END { exit(ok ? 0 : 1) }
-    ' "$EXT_YML"; then
-      echo "  ✓  tdd before_implement hook disabled"
-    else
-      echo "  ✗  tdd before_implement hook not found or still enabled in $EXT_YML"
-      FAILED+=("disable tdd before_implement")
-    fi
-  else
-    rm -f "$ext_tmp"
-    echo "  ✗  failed to update $EXT_YML"
-    FAILED+=("disable tdd before_implement")
-  fi
+# Fails when a hook of the list is not in the file: an extension renamed it, and it would stay on.
+if awk -v off="${HOOKS_OFF[*]}" '
+  BEGIN { n = split(off, names, " "); for (i = 1; i <= n; i++) found[names[i]] = 0 }
+  /^  [a-z_]+:$/ { event = $1 }
+  /^    command:/ { command = $2 }
+  /^    enabled:/ {
+    name = (command in found) ? command : event command
+    if (name in found) { found[name] = 1; print "    enabled: false"; next }
+  }
+  { print }
+  END { for (name in found) if (!found[name]) { print "not found: " name >"/dev/stderr"; rc = 1 }; exit rc }
+' "$EXT_YML" >"$EXT_YML.new"; then
+  mv -f "$EXT_YML.new" "$EXT_YML"
+  echo "  ✓  off: ${HOOKS_OFF[*]}"
 else
-  echo "  ✗  $EXT_YML not found"
-  FAILED+=("disable tdd before_implement")
+  rm -f "$EXT_YML.new"
+  echo "  ✗  $EXT_YML was not changed"
+  FAILED+=("hooks off")
 fi
 
 echo
