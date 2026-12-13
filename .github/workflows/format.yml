@@ -29,5 +29,6 @@ jobs:
 
       - name: Check shell formatting
         run: |
-          git ls-files -z '*.sh' ':!.specify' ':!.claude/skills' ':!.agents/skills' ':!template' |
+          git ls-files -z '*.sh' ':!.specify' ':!.claude/skills' ':!.agents/skills' \
+            ':!template/.specify' ':!template/.claude/skills' ':!template/.agents/skills' |
             xargs -0r "$(go env GOPATH)/bin/shfmt" -i 2 -ci -d

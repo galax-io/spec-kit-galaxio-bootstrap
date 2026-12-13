@@ -118,8 +118,8 @@ propagating across the organization.
 
 - The public surface is what stamped repositories depend on: the `copier.yml` question names and the answers file, the
   paths of shipped files, the manifest format of `.specify/speckit-kit.sha256`, the output of `check-speckit.sh`
-  (`MODIFIED`, `MISSING`, `EXTRA`) and of `check-rules.sh` (`MISSING`, `PROCESS`, `TOO LONG`), and the command line of
-  `adopt.sh`.
+  (`MODIFIED`, `MISSING`, `EXTRA`) and of `check-rules.sh` (`MISSING`, `LINT`, `PROCESS`, `TOO LONG`), and the command
+  line of `adopt.sh`.
 - Renaming or removing any of them MUST be approved by the maintainer before it is planned and MUST come with the
   migration path Principle IV requires.
 
@@ -132,6 +132,8 @@ an update nobody here sees.
   releases of other repositories, labels, task numbers, commits and pull requests, models) MUST NOT be in it, nor a
   link to it: it is written once, in `galax-io/galaxio-sdlc-backlog`.
 - The document templates of the kit MUST stay as Spec Kit generates them.
+- Formatters and linters MUST be jobs of `lefthook.yml`, run by the pre-commit hook and by CI, and MUST NOT be among
+  the commands of `AGENTS.md`.
 - `template/scripts/check-rules.sh` MUST hold the form: the sections, a command that checks the repository, at most
   24 000 bytes, the sections of the constitution. A change of the form is a change of the template and of that check in
   one pull request.

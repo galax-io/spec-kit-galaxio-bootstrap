@@ -1,4 +1,4 @@
-# Formats what a commit stages and stages it again. CI runs the same formatters as checks.
+# Formats what a commit stages and stages it again, then checks the form of the rules files. CI checks the same.
 # Run by .githooks/pre-commit; enable it with scripts/install-hooks.sh.
 pre-commit:
   # generated elsewhere and kept byte for byte
@@ -6,9 +6,14 @@ pre-commit:
     - ".specify/**"
     - ".claude/skills/**"
     - ".agents/skills/**"
-    - "template/**"
+    - "template/.specify/**"
+    - "template/.claude/skills/**"
+    - "template/.agents/skills/**"
   jobs:
     - name: shell
       glob: "*.sh"
       run: shfmt -i 2 -ci -w {staged_files}
       stage_fixed: true
+    - name: rules
+      glob: "{AGENTS,CLAUDE}.md"
+      run: bash template/scripts/check-rules.sh

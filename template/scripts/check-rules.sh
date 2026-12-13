@@ -7,6 +7,7 @@
 # it is checked, and is short enough to be read whole: agy cuts a longer one and loses its end.
 #
 #   MISSING   a file, a section of it, or the commands that check the repository
+#   LINT      a linter among the commands: linters and formatters run in the pre-commit hook and in CI
 #   PROCESS   a section of the organization's process: it lives in galaxio-sdlc-backlog, not here
 #   TOO LONG  AGENTS.md is over the limit
 #
@@ -36,8 +37,10 @@ sections() { # file, headings... — each heading is in the file
 if [ -f AGENTS.md ]; then
   sections AGENTS.md Role Stack Commands Structure "Test Model" Boundaries
   # The lines scripts/release-phase.sh takes its checks from.
-  grep -qE '^# (lint|test|release-check)[[:space:]]+[^[:space:]]' AGENTS.md ||
-    report "MISSING AGENTS.md: a '# lint', '# test' or '# release-check' line under ## Commands"
+  grep -qE '^# (test|release-check)[[:space:]]+[^[:space:]]' AGENTS.md ||
+    report "MISSING AGENTS.md: a '# test' or '# release-check' line under ## Commands"
+  grep -qE '^# lint[[:space:]]' AGENTS.md &&
+    report "LINT AGENTS.md: a '# lint' line; linters run in lefthook.yml and in CI"
   for section in Milestones "Feature milestones" Labels "Task number" "Commits & PRs" "Agents & Models" "Release Process"; do
     grep -qE -- "^## $section( \(.*\))?\$" AGENTS.md && report "PROCESS AGENTS.md: ## $section"
   done

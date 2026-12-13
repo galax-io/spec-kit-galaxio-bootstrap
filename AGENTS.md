@@ -15,8 +15,7 @@ Copier (Jinja2 templates) + bash. No compiled artifact: the deliverable is `temp
 ## Commands
 
 ```bash
-# hooks   scripts/install-hooks.sh once per clone (brew install lefthook shfmt); the hook runs lefthook.yml, CI checks the same
-# lint    bash -n setup-speckit.sh bootstrap.sh scripts/*.sh template/scripts/*.sh .githooks/post-checkout && bash template/scripts/check-rules.sh
+# hooks   scripts/install-hooks.sh once per clone (brew install lefthook shfmt); every commit runs lefthook.yml, CI checks the same
 # test    rc=0; for t in .githooks/*_test.sh scripts/*_test.sh template/scripts/*_test.sh; do bash "$t" || rc=1; done; [ "$rc" = 0 ]
 # smoke   copier copy --trust --pretend --defaults --vcs-ref=HEAD --data project_name=X --data org_repo=o/r . /tmp/out
 # update  copier update --trust                    # run inside a generated project
@@ -30,6 +29,7 @@ Copier (Jinja2 templates) + bash. No compiled artifact: the deliverable is `temp
 - `template/scripts/check-rules.sh` — the form of `AGENTS.md`, `CLAUDE.md` and the constitution; run by `template/.github/workflows/rules.yml`
 - `template/scripts/check-speckit.sh` — compares a project's kit with the manifest
 - `template/scripts/release-phase.sh` + `template/.github/workflows/release-build.yml` — the release phases `prepare` and `publish`
+- `template/lefthook.yml.jinja` + `template/.github/workflows/format.yml.jinja` — the formatters and linters of a stack: named once, run by the hook and by CI
 - `setup-speckit.sh` — installs Spec Kit for Claude Code and Codex; run by `scripts/build-speckit-kit.sh`
 - `scripts/build-speckit-kit.sh` — generates the kit in `template/` (`.claude/skills`, `.agents/skills`, `.specify/`)
 - `scripts/adopt.sh` — brings the template into an existing repository without replacing its files
