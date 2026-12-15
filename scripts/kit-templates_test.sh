@@ -100,6 +100,22 @@ named=$(find "${dirs[@]}" -name SKILL.md -exec awk 'FNR == 1 { front = 0 } /^---
 [ -z "$named" ]
 check "no SKILL.md of the kit or a layer has a model line in its frontmatter" $? "$named"
 
+# A GitHub expression `${{ … }}` of a template rendered by copier has to stand between {% raw %} and {% endraw %}: Jinja
+# reads it as its own, and `copier copy` fails (BCKLG-1297). `{% endraw %}{{ … }}{% raw %}` stays Jinja.
+bare=$(find "$kit" -name '*.jinja' -type f -exec awk '
+  FNR == 1 { raw = 0 }
+  {
+    rest = $0
+    while (match(rest, /\{%-? *(end)?raw *-?%\}|\$\{\{/)) {
+      found = substr(rest, RSTART, RLENGTH)
+      rest = substr(rest, RSTART + RLENGTH)
+      if (found == "${{") { if (!raw) print FILENAME ":" FNR }
+      else raw = (found !~ /endraw/)
+    }
+  }' {} +)
+[ -z "$bare" ]
+check "every GitHub expression of a .jinja template is between raw and endraw" $? "$bare"
+
 echo
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
