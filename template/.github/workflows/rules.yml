@@ -16,8 +16,9 @@ permissions:
 
 jobs:
   # On the organisation's own runners where the repository sets CI_RUNNER, else a GitHub-hosted VM.
+  # Dependabot's pull requests always take the hosted VM: they run new third-party code.
   rules:
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ${{ github.event.pull_request.user.login != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
