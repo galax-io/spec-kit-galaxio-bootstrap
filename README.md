@@ -2,7 +2,7 @@
 
 Galaxio's working scratch template for spinning up a new project with our
 **standard development process already wired in** — spec-kit (the same skills of Claude Code and Codex in every repository),
-the release workflow (trunk-based: all work on `main`, `release/X.Y.0` cut from `main` at the release and kept for its patches; phases `prepare`, `publish`),
+the release workflow (trunk-based: all work on `main`, `release/X.Y.0` cut from `main` at the release and kept for its patches; a pushed tag `vX.Y.Z` makes the GitHub Release),
 the form of `AGENTS.md`, `CLAUDE.md` and the constitution, with a check of it in CI. Since v0.23.0 there is no linkage gate: a version holds what `main`
 held when its branch was cut (BCKLG-1038), not what a PR's link says.
 
@@ -130,7 +130,6 @@ CLAUDE.md              # -> @AGENTS.md
   settings.json        # model alias pins (env)
   agents/deep-researcher.md  # claude-opus-5-5 at xhigh, read-only research + Codex second opinion
 scripts/
-  release-phase.sh     # the phases prepare / publish of .github/workflows/release-build.yml
   check-speckit.sh     # fails when the Spec Kit kit differs from the template's
   check-rules.sh       # fails when AGENTS.md, CLAUDE.md or the constitution loses its form
   install-hooks.sh     # turns the hooks on, once per clone
