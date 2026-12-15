@@ -33,7 +33,7 @@ suite_seconds: 63
 - Hermetic bash test suites live in `.githooks/*_test.sh`, `hooks/*_test.sh`, `scripts/*_test.sh`, and `template/scripts/*_test.sh` (10 suites totaling 334 assertions).
 - Every suite runs offline with `mktemp -d` isolation, `trap 'rm -rf "$tmp"' EXIT`, `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1`, and local stubs on `PATH` (such as stub `copier`, `specify`, `python3`, or `gh`).
 - Assertions (`ok`, `bad`, `check`) and fixture builders are inline in each `*_test.sh` file; there are no shared test helper modules.
-- Unit exemplars to imitate: `scripts/adopt_test.sh` for adoption/process behavior, `template/scripts/release-phase_test.sh` for release-phase git orchestration, and `scripts/tdd-kit_test.sh` / `scripts/kit-templates_test.sh` for generated Spec Kit kit invariants.
+- Unit exemplars to imitate: `scripts/adopt_test.sh` for adoption/process behavior, `template/scripts/release_workflow_test.sh` for the release workflow, and `scripts/tdd-kit_test.sh` / `scripts/kit-templates_test.sh` for generated Spec Kit kit invariants.
 
 ## Notes and constraints
 

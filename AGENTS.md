@@ -30,7 +30,7 @@ A change is done when the tests above pass and the jobs of `lefthook.yml`, the f
 - `template/` — render root (`_subdirectory`); `.jinja` files, verbatim scripts and hooks, per-stack stubs
 - `template/scripts/check-rules.sh` — the form of `AGENTS.md`, `CLAUDE.md` and the constitution; run by `template/.github/workflows/rules.yml`
 - `template/scripts/check-speckit.sh` — compares a project's kit with the manifest
-- `template/scripts/release-phase.sh` + `template/.github/workflows/release-build.yml` — the release phases `prepare` and `publish`
+- `template/.github/workflows/release.yml` + `template/cliff.toml.jinja` + `template/scripts/release_workflow_test.sh` — a pushed tag makes the GitHub Release with git-cliff's notes (BCKLG-1297)
 - `template/lefthook.yml.jinja` + `template/.github/workflows/format.yml.jinja` — the formatters and linters of a stack: named once, run by the hook and by CI
 - `setup-speckit.sh` — installs Spec Kit for Claude Code and Codex; run by `scripts/build-speckit-kit.sh`
 - `scripts/build-speckit-kit.sh` — generates the kit in `template/` (`.claude/skills`, `.agents/skills`, `.specify/`)
