@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 #
-# cliff_test.sh — the release notes of this repository are of the one shape the template stamps (BCKLG-1297).
+# cliff_test.sh — this repository releases the way the template it ships does (BCKLG-1297).
 #
-# Every repository of the organization gets the same notes from one cliff.toml; this repository gets its own from
-# the template it ships, with only its name and its address in them. So the cliff.toml of the root is the
-# rendering of template/cliff.toml.jinja for this repository, and a change of the shape lands in both.
+# Every repository of the organization gets the same release from the template: a pushed tag runs release.yml, whose
+# notes are git-cliff's, from one cliff.toml. This repository is released the same way, so its own cliff.toml is the
+# rendering of template/cliff.toml.jinja with its name in it, and its own release.yml is template/.github/workflows/
+# release.yml, byte for byte. A change of either lands in both, or this fails.
 #
 # Hermetic: no network, no git-cliff, no copier; the markers of the template are cut out with sed.
 
@@ -54,6 +55,21 @@ check 'it links pull requests of this repository' $? "no link to galax-io/$repo/
 
 ! grep -q '{{ org_repo\|{% raw %}\|{% endraw %}' "$root/cliff.toml"
 check 'it holds no marker of the template' $? 'a {{ org_repo }} or {% raw %} is left in it'
+
+echo "release.yml of the root"
+
+if [ -f "$root/.github/workflows/release.yml" ]; then
+  ok 'the repository has a release.yml'
+else
+  bad 'the repository has a release.yml' "$root/.github/workflows/release.yml is missing"
+fi
+
+diff -u "$root/template/.github/workflows/release.yml" "$root/.github/workflows/release.yml" >"$tmp/wf.txt" 2>&1
+check 'it is the release.yml of the template' $? "differs from template/.github/workflows/release.yml:
+$(head -20 "$tmp/wf.txt")"
+
+! grep -q 'git-cliff .*--latest' "$root/.github/workflows/release.yml"
+check 'the notes are those of the tag pushed, not of the newest by date' $? 'it takes the notes with --latest'
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
