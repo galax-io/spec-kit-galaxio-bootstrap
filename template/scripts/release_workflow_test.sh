@@ -120,14 +120,16 @@ if command -v git-cliff >/dev/null 2>&1; then
   check 'the notes have the heading of GitHub: what changed' notes_say "$rc" "^## What's Changed$"
   check 'the changes are in groups' notes_say "$rc" '^### Features$'
   check 'a change names its author' notes_say "$rc" 'second by tester'
-  check 'a task is the number alone, linked to the backlog' notes_say "$rc" '\[BCKLG-7\](https://github.com/galax-io/galaxio-sdlc-backlog/issues/7)'
-  check 'the commits squashed under a task are not read as part of it' notes_not "$rc" 'inner one'
+  check 'the notes name no task of the backlog' notes_not "$rc" 'BCKLG'
+  check 'the notes link nothing of the backlog' notes_not "$rc" 'galaxio-sdlc-backlog'
+  check 'the notes have no block of delivered tasks' notes_not "$rc" 'Delivered tasks'
+  check 'the lines a squash merge lists under a commit are not notes of their own' notes_not "$rc" 'inner one'
   check 'no list of the people apart from the new ones' notes_not "$rc" '^## Contributors$'
   notes_of v0.1.1 && rc=0 || rc=$?
   check 'a patch tagged after a newer version is published with its own notes' notes_say "$rc" '^# .* 0\.1\.1$'
   check 'the notes of a patch name the patch, not the newer version' notes_say "$rc" 'patch of the old line'
   check 'the link of a patch starts at the release of its own line' notes_say "$rc" 'compare/v0.1.0\.\.\.v0.1.1'
-  check 'a commit with two tasks names both' notes_say "$rc" '\[BCKLG-8\].*\[BCKLG-9\]'
+  check 'a patch that carries tasks in its Refs names none of them' notes_not "$rc" 'BCKLG'
   notes_of v0.1.0 && rc=0 || rc=$?
   check 'the notes of the first version are its own and have no link' notes_not "$rc" 'compare/'
   check 'the notes of the first version name it' notes_say "$rc" '^# .* 0\.1\.0$'

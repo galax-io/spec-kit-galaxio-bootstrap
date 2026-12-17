@@ -47,8 +47,8 @@ diff -u "$tmp/rendered.toml" "$root/cliff.toml" >"$tmp/diff.txt" 2>&1
 check 'it is the template rendered for this repository' $? "differs from template/cliff.toml.jinja:
 $(head -20 "$tmp/diff.txt")"
 
-grep -q 'Delivered tasks' "$root/cliff.toml"
-check 'it lists the delivered tasks' $? 'no "Delivered tasks" block'
+! grep -qi 'galaxio-sdlc-backlog\|BCKLG\|Delivered tasks' "$root/cliff.toml"
+check 'it names no task of the backlog' $? 'the notes would carry a task of the backlog'
 
 grep -q "github.com/galax-io/$repo/pull/" "$root/cliff.toml"
 check 'it links pull requests of this repository' $? "no link to galax-io/$repo/pull"

@@ -1,37 +1,17 @@
-{% raw %}# Release notes of one shape for every repository of the organization (BCKLG-1297).
+{% raw %}# Release notes of one shape for every repository of the organization.
 # The only per-repository parts: the repository URLs in the template and in [remote.github], and the name in the title.
 [changelog]
 header = ""
 body = """
-{%- set_global tasks = [] -%}
-{%- for commit in commits -%}
-{%- for footer in commit.footers -%}
-{%- if footer.token == "Refs" -%}
-{%- for part in footer.value | split(pat="\n") | first | split(pat=",") -%}
-{%- set ref = part | trim -%}
-{%- if ref is matching("^BCKLG-[0-9]+$") and ref not in tasks -%}
-{%- set_global tasks = tasks | concat(with=ref) -%}
-{%- endif -%}
-{%- endfor -%}
-{%- endif -%}
-{%- endfor -%}
-{%- endfor -%}
 # {% endraw %}{{ org_repo.split('/')[-1] }}{% raw %} {{ version | trim_start_matches(pat="v") }}
 
-**Released {{ timestamp | date(format="%Y-%m-%d") }}** · {{ commits | length }} changes · {{ tasks | length }} tasks
-{% if tasks | length > 0 %}
-## Delivered tasks
-{% for task in tasks %}
-- [{{ task }}](https://github.com/galax-io/galaxio-sdlc-backlog/issues/{{ task | trim_start_matches(pat="BCKLG-") }})
-{%- endfor %}
-{% endif %}
+**Released {{ timestamp | date(format="%Y-%m-%d") }}** · {{ commits | length }} changes
+
 ## What's Changed
 {% for group, group_commits in commits | group_by(attribute="group") %}
 ### {{ group | striptags | trim }}
 {% for commit in group_commits %}
-- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | split(pat="\n") | first | trim | upper_first }} by {% if commit.remote.username %}@{{ commit.remote.username | replace(from="[bot]", to="") }}{% else %}{{ commit.author.name }}{% endif %} in {% if commit.remote.pr_number %}[#{{ commit.remote.pr_number }}](https://github.com/galax-io/{% endraw %}{{ org_repo.split('/')[-1] }}{% raw %}/pull/{{ commit.remote.pr_number }}){% else %}[`{{ commit.id | truncate(length=7, end="") }}`](https://github.com/galax-io/{% endraw %}{{ org_repo.split('/')[-1] }}{% raw %}/commit/{{ commit.id }}){% endif %}\
-{%- set_global line_tasks = [] -%}
-{%- for footer in commit.footers -%}{%- if footer.token == "Refs" -%}{%- for part in footer.value | split(pat="\n") | first | split(pat=",") -%}{%- set ref = part | trim -%}{%- if ref is matching("^BCKLG-[0-9]+$") and ref not in line_tasks -%}{%- set_global line_tasks = line_tasks | concat(with=ref) %} · [{{ ref }}](https://github.com/galax-io/galaxio-sdlc-backlog/issues/{{ ref | trim_start_matches(pat="BCKLG-") }}){% endif -%}{%- endfor -%}{%- endif -%}{%- endfor %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | split(pat="\n") | first | trim | upper_first }} by {% if commit.remote.username %}@{{ commit.remote.username | replace(from="[bot]", to="") }}{% else %}{{ commit.author.name }}{% endif %} in {% if commit.remote.pr_number %}[#{{ commit.remote.pr_number }}](https://github.com/galax-io/{% endraw %}{{ org_repo.split('/')[-1] }}{% raw %}/pull/{{ commit.remote.pr_number }}){% else %}[`{{ commit.id | truncate(length=7, end="") }}`](https://github.com/galax-io/{% endraw %}{{ org_repo.split('/')[-1] }}{% raw %}/commit/{{ commit.id }}){% endif %}
 {%- endfor %}
 {% endfor %}
 {%- set firsts = github.contributors | default(value=[]) | filter(attribute="is_first_time", value=true) -%}
