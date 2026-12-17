@@ -27,7 +27,9 @@ permissions:
 jobs:
   release:
     name: release
-    runs-on: ubuntu-latest
+    # On the organisation's own runners where the repository sets CI_RUNNER (a private one), else a GitHub-hosted VM (a
+    # public one sets none).
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     permissions:
       contents: write

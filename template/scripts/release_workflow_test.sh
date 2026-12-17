@@ -31,6 +31,9 @@ check 'the tag comes from the input or from the pushed ref' contains "$RELEASE" 
 check 'no other workflow calls it' lacks "$RELEASE" '^  workflow_call:'
 check 'one publication per tag, so a waiting tag is not replaced by a newer one' contains "$RELEASE" '^  group: release-\$\{\{ inputs\.tag \|\| github\.ref_name \}\}$'
 check 'the default token only reads' contains "$RELEASE" '^  contents: read$'
+# A private repository names its own runner in CI_RUNNER; a public one sets none and runs on GitHub's VM, as in the
+# other workflows of the template (rules.yml, speckit.yml).
+check 'it runs on the runner the repository names in CI_RUNNER, else on a GitHub VM' contains "$RELEASE" "^    runs-on: \\$\\{\\{ vars\\.CI_RUNNER \\|\\| 'ubuntu-latest' \\}\\}$"
 check 'the job that makes the release may write it' contains "$RELEASE" '^      contents: write$'
 check 'it asks for no other permission' lacks "$RELEASE" '^[[:space:]]+(issues|pull-requests|packages|id-token|actions):'
 check 'the name of the tag is checked before a ref of it is fetched' contains "$RELEASE" '\^v\[0-9\]\+\\\.\[0-9\]\+\\\.\[0-9\]\+\$'
