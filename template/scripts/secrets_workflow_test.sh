@@ -58,18 +58,19 @@ scan() { # <event> <docker status> -> the status of the step; what docker was as
   (cd "$tmp" && env PATH="$bin:$PATH" GITLEAKS_IMAGE="$IMAGE" EVENT_NAME="$1" BASE_SHA=1111111 HEAD_SHA=2222222 \
     bash "$tmp/scan.sh" >"$tmp/out" 2>&1)
 }
-asked() { grep -qE -- "$1" "$tmp/docker.log"; }
-said() { grep -qE -- "$1" "$tmp/out"; }
+asked() { grep -qE -e "$1" "$tmp/docker.log"; }
+said() { grep -qE -e "$1" "$tmp/out"; }
 
 scan pull_request 0 && rc=0 || rc=$?
 check 'a pull request with no leak passes' test "$rc" -eq 0
 check 'the scan runs the pinned image' asked "$IMAGE"
-check 'a pull request scans the commits it adds: base..head' asked -- '--log-opts=1111111\.\.2222222'
-check 'the match is redacted' asked -- '--redact'
-check 'the repository is the one checked out' asked -- '-v .*:/repo'
+check 'a pull request scans the commits it adds: base..head' asked '--log-opts=1111111\.\.2222222'
+check 'the match is redacted' asked '--redact'
+check 'the log names every finding: the rule and the place, which gitleaks prints only when verbose' asked '--verbose'
+check 'the repository is the one checked out' asked '-v .*:/repo'
 scan workflow_dispatch 0 && rc=0 || rc=$?
 check 'a run by hand passes when the history is clean' test "$rc" -eq 0
-check 'a run by hand scans every commit of every ref' asked -- '--log-opts=--all'
+check 'a run by hand scans every commit of every ref' asked '--log-opts=--all'
 check 'a run by hand has no range' bash -c '! grep -q "1111111" "$1"' _ "$tmp/docker.log"
 scan pull_request 2 && rc=0 || rc=$?
 check 'a leak fails the job' test "$rc" -ne 0
