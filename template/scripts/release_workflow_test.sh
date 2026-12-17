@@ -65,9 +65,9 @@ check 'the step that installs git-cliff is found in the workflow' test -s "$tmp/
 
 # The organization's own runners are ARM64 and GitHub's VMs x86_64: git-cliff is the archive of the runner's
 # architecture, each with its own pinned checksum. The step runs as written, with curl, tar and sha512sum stubbed.
-cliff_version=$(sed -n 's/^ *GIT_CLIFF_VERSION: "\(.*\)"$/\1/p' "$RELEASE")
-cliff_sum_x86=$(sed -n 's/^ *GIT_CLIFF_SHA512_X86_64: "\(.*\)"$/\1/p' "$RELEASE")
-cliff_sum_arm=$(sed -n 's/^ *GIT_CLIFF_SHA512_AARCH64: "\(.*\)"$/\1/p' "$RELEASE")
+cliff_version=$(sed -n 's/^ *GIT_CLIFF_VERSION: //p' "$RELEASE" | tr -d "\"'")
+cliff_sum_x86=$(sed -n 's/^ *GIT_CLIFF_SHA512_X86_64: //p' "$RELEASE" | tr -d "\"'")
+cliff_sum_arm=$(sed -n 's/^ *GIT_CLIFF_SHA512_AARCH64: //p' "$RELEASE" | tr -d "\"'")
 check 'the checksum of the x86_64 archive is pinned' grep -qE '^[0-9a-f]{128}$' <<<"$cliff_sum_x86"
 check 'the checksum of the aarch64 archive is pinned' grep -qE '^[0-9a-f]{128}$' <<<"$cliff_sum_arm"
 check 'the two archives have two checksums' test "$cliff_sum_x86" != "$cliff_sum_arm"
