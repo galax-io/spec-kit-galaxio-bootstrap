@@ -135,6 +135,23 @@ if command -v git-cliff >/dev/null 2>&1; then
   check 'the notes of the first version name it' notes_say "$rc" '^# .* 0\.1\.0$'
   notes_of v0.2.0 && rc=0 || rc=$?
   check 'a tag run again, with newer tags in the repository, gets its own notes, not theirs' notes_not "$rc" 'patch of the old line'
+  # The first-time contributors come from the API; the fixtures have none, so the context of the notes is given one.
+  # A contributor with no login (an e-mail GitHub does not know) and a bot must not reach the list, nor its heading.
+  contributors_notes() { # <JSON list of contributors> -> the notes of v0.2.0 with them, on stdout
+    (cd "$tmp/work" && git-cliff --config cliff.toml --context -o "$tmp/ctx0.json" --tag v0.2.0 v0.1.0..v0.2.0 >/dev/null 2>&1 &&
+      python3 -I -c 'import json,sys; c=json.load(open(sys.argv[1])); c[0]["github"]={"contributors":json.loads(sys.argv[3])}; json.dump(c,open(sys.argv[2],"w"))' "$tmp/ctx0.json" "$tmp/ctx.json" "$1" &&
+      git-cliff --config cliff.toml --from-context "$tmp/ctx.json" --strip header)
+  }
+  people='[{"username":"dependabot[bot]","pr_number":1,"pr_labels":[],"is_first_time":true},{"username":null,"pr_number":2,"pr_labels":[],"is_first_time":true},{"username":"alice","pr_number":3,"pr_labels":[],"is_first_time":true},{"username":"bob","pr_number":4,"pr_labels":[],"is_first_time":false}]'
+  contributors_notes "$people" >"$tmp/people.md" 2>&1 && rc=0 || rc=$?
+  people_say() { [ "$1" -eq 0 ] && grep -qi -- "$2" "$tmp/people.md"; }
+  people_not() { [ "$1" -eq 0 ] && ! grep -qi -- "$2" "$tmp/people.md"; }
+  check 'a first-time contributor is named with the pull request' people_say "$rc" '^- @alice made their first contribution in \[#3\]'
+  check 'a bot is not a new contributor' people_not "$rc" 'dependabot'
+  check 'a contributor with no login is not named' people_not "$rc" '#2'
+  check 'one who contributed before is not new' people_not "$rc" '@bob'
+  contributors_notes '[{"username":"dependabot[bot]","pr_number":1,"pr_labels":[],"is_first_time":true},{"username":null,"pr_number":2,"pr_labels":[],"is_first_time":true}]' >"$tmp/people.md" 2>&1 && rc=0 || rc=$?
+  check 'the heading of the new contributors is not there when there are none to name' people_not "$rc" 'New Contributors'
 else
   printf '  SKIP the notes of the release (git-cliff is not installed)\n'
 fi
