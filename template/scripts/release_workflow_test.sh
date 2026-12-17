@@ -35,11 +35,14 @@ check 'the default token only reads' contains "$RELEASE" '^  contents: read$'
 # other workflows of the template (rules.yml, speckit.yml).
 check 'it runs on the runner the repository names in CI_RUNNER, else on a GitHub VM' contains "$RELEASE" "^    runs-on: \\$\\{\\{ vars\\.CI_RUNNER \\|\\| 'ubuntu-latest' \\}\\}$"
 check 'the job that makes the release may write it' contains "$RELEASE" '^      contents: write$'
-check 'it asks for no other permission' lacks "$RELEASE" '^[[:space:]]+(issues|pull-requests|packages|id-token|actions):'
+check 'the job reads pull requests, which git-cliff asks the API for' contains "$RELEASE" '^      pull-requests: read$'
+check 'it asks for no other permission' lacks "$RELEASE" '^[[:space:]]+(issues|packages|id-token|actions|checks|deployments):'
 check 'the name of the tag is checked before a ref of it is fetched' contains "$RELEASE" '\^v\[0-9\]\+\\\.\[0-9\]\+\\\.\[0-9\]\+\$'
 check 'the release branch is compared as text, not as a pattern' contains "$RELEASE" 'grep -qxF "\$release_branch"'
 check 'git-cliff is pinned and checksum-verified' contains "$RELEASE" 'GIT_CLIFF_SHA512'
-check 'the notes are those of the tag, from the release before it on its own line' contains "$RELEASE" 'git-cliff --offline --config cliff\.toml --tag "\$TAG" --strip header'
+check 'the notes are those of the tag, from the release before it on its own line' contains "$RELEASE" 'git-cliff --config cliff\.toml --tag "\$TAG" --strip header'
+check 'git-cliff asks the API for the login and the pull request of each commit, with the token of the run' contains "$RELEASE" 'GITHUB_TOKEN: \$\{\{ github\.token \}\}'
+check 'the notes step does not work offline' lacks "$RELEASE" 'git-cliff .*--offline'
 check 'the newest tag by date is not taken for the tag that was pushed' lacks "$RELEASE" 'git-cliff .*--latest'
 check 'the release is made by gh, not by a third-party action' contains "$RELEASE" 'gh release create "\$TAG" --verify-tag --title "\$TAG"'
 check 'no third-party action makes the release' lacks "$RELEASE" 'softprops/'
@@ -66,18 +69,21 @@ git init -q -b main "$tmp/work"
   git config user.name tester && git config user.email t@example.com
   git remote add origin "$tmp/origin.git"
   # In the template itself the file is cliff.toml.jinja: its raw markers go and the repository name is a stand-in.
+  # [remote.github] is the last section of the file: the steps run here with no network, so the copy has none and
+  # git-cliff falls back to the author's name and the commit.
   if [ -f "$ROOT/cliff.toml" ]; then
     cp "$ROOT/cliff.toml" cliff.toml
   elif [ -f "$ROOT/cliff.toml.jinja" ]; then
     sed -e 's/{% raw %}//g' -e 's/{% endraw %}//g' -e "s/{{ org_repo.split('\/')\[-1\] }}/repo/g" "$ROOT/cliff.toml.jinja" >cliff.toml
   fi
+  sed -i.bak '/^\[remote\.github\]/,$d' cliff.toml && rm -f cliff.toml.bak
   echo a >a && git add -A && git commit -q -m 'feat: first' && git tag v0.1.0
   echo r >r && git add -A && git commit -q -m 'feat: second, a candidate' && git tag v0.2.0-rc1
-  echo b >b && git add -A && git commit -q -m 'feat: second' && git tag v0.2.0
+  echo b >b && git add -A && git commit -q -m 'feat: second' -m 'Refs: BCKLG-7' -m '* feat: inner one' -m '* fix: inner two' && git tag v0.2.0
   git push -q origin main --tags
   git branch release/0.1.0 v0.1.0
   git checkout -q release/0.1.0
-  echo p >p && git add -A && git commit -q -m 'fix: patch of the old line' && git tag v0.1.1
+  echo p >p && git add -A && git commit -q -m 'fix: patch of the old line' -m 'Refs: BCKLG-8, BCKLG-9' && git tag v0.1.1
   git push -q origin release/0.1.0 --tags
   git checkout -q -b stray v0.1.1
   echo s >s && git add -A && git commit -q -m 'fix: off the branches' && git tag v0.1.2
@@ -111,10 +117,17 @@ if command -v git-cliff >/dev/null 2>&1; then
   notes_of v0.2.0 && rc=0 || rc=$?
   check 'the notes of the newest tag are its own, with a link from the release before it, not from a candidate' notes_say "$rc" 'compare/v0.1.0\.\.\.v0.2.0'
   check 'the notes of v0.2.0 name v0.2.0' notes_say "$rc" '^# .* 0\.2\.0$'
+  check 'the notes have the heading of GitHub: what changed' notes_say "$rc" "^## What's Changed$"
+  check 'the changes are in groups' notes_say "$rc" '^### Features$'
+  check 'a change names its author' notes_say "$rc" 'second by tester'
+  check 'a task is the number alone, linked to the backlog' notes_say "$rc" '\[BCKLG-7\](https://github.com/galax-io/galaxio-sdlc-backlog/issues/7)'
+  check 'the commits squashed under a task are not read as part of it' notes_not "$rc" 'inner one'
+  check 'no list of the people apart from the new ones' notes_not "$rc" '^## Contributors$'
   notes_of v0.1.1 && rc=0 || rc=$?
   check 'a patch tagged after a newer version is published with its own notes' notes_say "$rc" '^# .* 0\.1\.1$'
   check 'the notes of a patch name the patch, not the newer version' notes_say "$rc" 'patch of the old line'
   check 'the link of a patch starts at the release of its own line' notes_say "$rc" 'compare/v0.1.0\.\.\.v0.1.1'
+  check 'a commit with two tasks names both' notes_say "$rc" '\[BCKLG-8\].*\[BCKLG-9\]'
   notes_of v0.1.0 && rc=0 || rc=$?
   check 'the notes of the first version are its own and have no link' notes_not "$rc" 'compare/'
   check 'the notes of the first version name it' notes_say "$rc" '^# .* 0\.1\.0$'
