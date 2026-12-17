@@ -60,6 +60,42 @@ step_of 'Validate the tag name' >"$tmp/name.sh"
 step_of 'Validate the tag placement and choose the latest release' >"$tmp/place.sh"
 step_of 'Generate the release notes' >"$tmp/notes.sh"
 step_of 'Create the GitHub release' >"$tmp/create.sh"
+step_of 'Install git-cliff (pinned, checksum-verified)' >"$tmp/install.sh"
+check 'the step that installs git-cliff is found in the workflow' test -s "$tmp/install.sh"
+
+# The organization's own runners are ARM64 and GitHub's VMs x86_64: git-cliff is the archive of the runner's
+# architecture, each with its own pinned checksum. The step runs as written, with curl, tar and sha512sum stubbed.
+cliff_version=$(sed -n 's/^ *GIT_CLIFF_VERSION: "\(.*\)"$/\1/p' "$RELEASE")
+cliff_sum_x86=$(sed -n 's/^ *GIT_CLIFF_SHA512_X86_64: "\(.*\)"$/\1/p' "$RELEASE")
+cliff_sum_arm=$(sed -n 's/^ *GIT_CLIFF_SHA512_AARCH64: "\(.*\)"$/\1/p' "$RELEASE")
+check 'the checksum of the x86_64 archive is pinned' grep -qE '^[0-9a-f]{128}$' <<<"$cliff_sum_x86"
+check 'the checksum of the aarch64 archive is pinned' grep -qE '^[0-9a-f]{128}$' <<<"$cliff_sum_arm"
+check 'the two archives have two checksums' test "$cliff_sum_x86" != "$cliff_sum_arm"
+install_on() { # <uname -m> -> the status of the step; the archive asked for is in $tmp/asked, the sum checked in $tmp/summed
+  local bin="$tmp/ibin" rt="$tmp/irt"
+  rm -rf "$bin" "$rt" "$tmp/asked" "$tmp/summed"
+  mkdir -p "$bin" "$rt"
+  printf '#!/bin/sh\necho %s\n' "$1" >"$bin/uname"
+  printf '#!/bin/sh\nfor a; do last=$a; done\necho "$last" >"%s/asked"\n: >"${last##*/}"\n' "$tmp" >"$bin/curl"
+  printf '#!/bin/sh\ncat >"%s/summed"\n' "$tmp" >"$bin/sha512sum"
+  printf '#!/bin/sh\nmkdir -p "git-cliff-%s" && : >"git-cliff-%s/git-cliff"\n' "$cliff_version" "$cliff_version" >"$bin/tar"
+  chmod +x "$bin/uname" "$bin/curl" "$bin/sha512sum" "$bin/tar"
+  (cd "$tmp" && env PATH="$bin:$PATH" RUNNER_TEMP="$rt" GITHUB_PATH="$tmp/github_path" GIT_CLIFF_VERSION="$cliff_version" \
+    GIT_CLIFF_SHA512_X86_64="$cliff_sum_x86" GIT_CLIFF_SHA512_AARCH64="$cliff_sum_arm" bash "$tmp/install.sh" >"$tmp/log" 2>&1)
+}
+installed_as() { [ "$rc" -eq 0 ] && asked_is "$1"; }
+asked_is() { grep -qxF -- "https://github.com/orhun/git-cliff/releases/download/v${cliff_version}/git-cliff-${cliff_version}-$1-unknown-linux-gnu.tar.gz" "$tmp/asked"; }
+summed_is() { grep -qxF -- "$1  git-cliff-${cliff_version}-$2-unknown-linux-gnu.tar.gz" "$tmp/summed"; }
+install_on x86_64 && rc=0 || rc=$?
+check 'on x86_64 git-cliff is the x86_64 archive' installed_as x86_64
+check 'on x86_64 the archive is checked against the x86_64 checksum' summed_is "$cliff_sum_x86" x86_64
+install_on aarch64 && rc=0 || rc=$?
+check 'on aarch64 git-cliff is the aarch64 archive' installed_as aarch64
+check 'on aarch64 the archive is checked against the aarch64 checksum' summed_is "$cliff_sum_arm" aarch64
+install_on arm64 && rc=0 || rc=$?
+check 'a runner that says arm64 gets the aarch64 archive' installed_as aarch64
+install_on riscv64 && rc=0 || rc=$?
+check 'an architecture with no pinned archive is refused before anything is downloaded' test "$rc" -ne 0 -a ! -e "$tmp/asked"
 check 'the steps are found in the workflow' test -s "$tmp/name.sh" -a -s "$tmp/place.sh" -a -s "$tmp/notes.sh" -a -s "$tmp/create.sh"
 
 git init -q --bare -b main "$tmp/origin.git"
