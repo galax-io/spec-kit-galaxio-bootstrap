@@ -128,7 +128,7 @@ AGENTS.md              # the rules of this repository (Role / Stack / Commands /
 CLAUDE.md              # -> @AGENTS.md
 .claude/
   settings.json        # model alias pins (env)
-  agents/deep-researcher.md  # claude-opus-5-5 at xhigh, read-only research + Codex second opinion
+  agents/deep-researcher.md  # claude-opus-5-6 at high, read-only research + Codex second opinion
 scripts/
   check-speckit.sh     # fails when the Spec Kit kit differs from the template's
   check-rules.sh       # fails when AGENTS.md, CLAUDE.md or the constitution loses its form
@@ -150,16 +150,16 @@ specs/
 
 Work is routed by the reasoning it needs, always on the newest model of each
 class: deep work (complex code, reviews, research, specs, plans) runs on
-`claude-opus-5-5` / Codex `gpt-6.2-sol` /
-Google `gemini-4-neon` at xhigh effort; light work (task generation, mechanical
-infra) on `claude-sonnet-5-5` / Codex `gpt-6.1-terra` / Google
-`gemini-4-hydrogen` at high effort; trivial work (simple edits, context,
-bookkeeping) on `claude-haiku-5-5` / Codex `gpt-6-luna` at high effort or
-Google `gemini-4-hydrogen` at low effort.
+`claude-opus-5-6` at high effort / Codex `gpt-6.2-sol` at xhigh / Google
+`gemini-4-neon` at xhigh; light work (task generation, mechanical infra) on
+`claude-sonnet-5-6` at xhigh / Codex `gpt-6.2-sol` at medium / Google
+`gemini-helium` at xhigh; trivial work (simple edits, context, bookkeeping) on
+`claude-haiku-5-5` at high / Codex `gpt-6.2-sol` at low / Google
+`gemini-helium` at medium.
 
 Exceptional models are opt-in because of token cost: `claude-fable-5-2` at
-medium effort on Claude, `gpt-6.2-astra` at xhigh on Codex, or
-`gemini-4-carbon` at xhigh on Google (`gemini` / `agy`). The maintainer
+medium effort on Claude, `gpt-6.3-astra` at high on Codex, or
+`gemini-4-carbon` at high on Google (`gemini` / `agy`). The maintainer
 names the model (a node's `with.tier`, a `defaultModel` or `--model`),
 nothing selects it on its own, and a vendor
 fallback cannot choose the other exceptional model. The engine pins Fable
