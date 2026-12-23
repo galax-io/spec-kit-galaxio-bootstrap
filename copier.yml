@@ -172,6 +172,7 @@ _skip_if_exists:
   - .specify/memory/.constitution-template.json
   - lefthook.yml
   - .githooks/pre-commit
+  - .githooks/commit-msg
   - scripts/install-hooks.sh
   - .github/workflows/format.yml
 

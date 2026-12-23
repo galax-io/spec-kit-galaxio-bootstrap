@@ -18,7 +18,8 @@ It never replaces a file the repository has:
               CLAUDE.md holds the repository's own rules (more than a pointer to AGENTS.md):
               those are moved to AGENTS.md by hand, and the run says so.
   CLAUDE.md   added when missing, kept otherwise.
-  the hooks   .githooks/post-checkout and its test: each is added when missing;
+  the hooks   .githooks/post-checkout and its test, .githooks/commit-msg and scripts/check-commit-msg.sh
+              with its test (the commit-msg job of lefthook.yml is added by hand): added when missing;
               one that exists is kept and reported as "same as the template" or
               "differs from the template" so the difference can be reviewed.
               A test is not added next to a script that differs from the template:
@@ -382,6 +383,7 @@ fi
 
 # The hooks, the check of the rules files and the researcher agent: missing files are added; local variants are kept.
 files=(.githooks/post-checkout .githooks/post-checkout_test.sh
+  .githooks/commit-msg scripts/check-commit-msg.sh scripts/check-commit-msg_test.sh
   scripts/check-rules.sh scripts/check-rules_test.sh .github/workflows/rules.yml)
 agent=.claude/agents/deep-researcher.md
 [ ! -f "$TEMPLATE_DIR/$agent" ] || files+=("$agent")
