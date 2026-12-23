@@ -73,7 +73,7 @@ scripts/adopt.sh --org-repo galax-io/<repo> --tagline "…" ~/code/<repo>
 
 It never replaces a file the repository has. An existing `AGENTS.md` is kept as it is; a missing one is
 rendered with copier, unless `CLAUDE.md` holds the repository's own rules: those are moved to `AGENTS.md`
-by hand. The missing post-checkout hook, the check of the rules files (`scripts/check-rules.sh`, its test and
+by hand. The missing post-checkout and commit-msg hooks, the commit subject check, the check of the rules files (`scripts/check-rules.sh`, its test and
 `.github/workflows/rules.yml`) and the `deep-researcher` agent are added; a file that exists is kept and reported
 as "same as" or "differs from" the template so the difference can be reviewed. It creates no
 `.copier-answers.yml` and does not touch `.claude/settings.json`. Running it twice changes nothing.
@@ -134,7 +134,7 @@ scripts/
   check-rules.sh       # fails when AGENTS.md, CLAUDE.md or the constitution loses its form
   install-hooks.sh     # turns the hooks on, once per clone
 lefthook.yml           # the formatters and linters of the stack: the jobs of the pre-commit hook
-.githooks/             # pre-commit (lefthook), post-checkout (the rules files of a new worktree)
+.githooks/             # pre-commit (lefthook), commit-msg (lefthook: Conventional Commits), post-checkout (the rules files of a new worktree)
 .claude/skills/speckit-*    # the Spec Kit kit: skills of Claude Code ...
 .agents/skills/speckit-*    # ... and of Codex, 38 each, identical in every project
 .specify/              # the kit's scripts, templates, extensions, hooks; speckit-kit.sha256 lists every file

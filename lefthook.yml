@@ -17,3 +17,8 @@ pre-commit:
     - name: rules
       glob: "{AGENTS,CLAUDE}.md"
       run: bash template/scripts/check-rules.sh
+# the subject is a Conventional Commit
+commit-msg:
+  jobs:
+    - name: conventional-commit
+      run: bash template/scripts/check-commit-msg.sh {1}

@@ -33,6 +33,7 @@ A change is done when the tests above pass and the jobs of `lefthook.yml`, the f
 - `template/.github/workflows/release.yml` + `template/cliff.toml.jinja` + `template/scripts/release_workflow_test.sh` — a pushed tag makes the GitHub Release with git-cliff's notes (BCKLG-1297)
 - `template/.github/workflows/secrets.yml` + `template/scripts/secrets_workflow_test.sh` — gitleaks on the commits of every pull request, the whole history on a run by hand (BCKLG-1303)
 - `template/lefthook.yml.jinja` + `template/.github/workflows/format.yml.jinja` — the formatters and linters of a stack: named once, run by the hook and by CI
+- `template/scripts/check-commit-msg.sh` + `check-commit-msg_test.sh` — a commit whose subject is not a Conventional Commit is refused (BCKLG-53); run by the commit-msg job of `lefthook.yml` through `.githooks/commit-msg`
 - `setup-speckit.sh` — installs Spec Kit for Claude Code and Codex; run by `scripts/build-speckit-kit.sh`
 - `scripts/build-speckit-kit.sh` — generates the kit in `template/` (`.claude/skills`, `.agents/skills`, `.specify/`)
 - `scripts/adopt.sh` — brings the template into an existing repository without replacing its files

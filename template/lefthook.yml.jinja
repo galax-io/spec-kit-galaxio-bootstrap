@@ -36,3 +36,8 @@ pre-commit:
 {%- else %}
     # TODO the formatter and the linter of the project, with their tools in format.yml
 {%- endif %}
+# the subject is a Conventional Commit
+commit-msg:
+  jobs:
+    - name: conventional-commit
+      run: bash scripts/check-commit-msg.sh {1}
