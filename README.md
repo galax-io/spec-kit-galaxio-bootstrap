@@ -133,6 +133,8 @@ scripts/
   check-speckit.sh     # fails when the Spec Kit kit differs from the template's
   check-rules.sh       # fails when AGENTS.md, CLAUDE.md or the constitution loses its form
   install-hooks.sh     # turns the hooks on, once per clone
+  *_test.sh            # the tests of the checks and of the release and secrets workflows
+cliff.toml             # the groups and layout of the release notes (git-cliff)
 lefthook.yml           # the formatters and linters of the stack: the jobs of the pre-commit hook
 .githooks/             # pre-commit (lefthook), post-checkout (the rules files of a new worktree)
 .claude/skills/speckit-*    # the Spec Kit kit: skills of Claude Code ...
@@ -142,9 +144,23 @@ lefthook.yml           # the formatters and linters of the stack: the jobs of th
 .github/workflows/speckit.yml   # runs check-speckit.sh on every pull request
 .github/workflows/rules.yml     # runs check-rules.sh on every pull request
 .github/workflows/format.yml    # runs the jobs of lefthook.yml on every file
+.github/workflows/release.yml   # a pushed tag vX.Y.Z makes the GitHub Release
+.github/workflows/secrets.yml   # gitleaks on the commits of a pull request, or by hand on the whole history
 specs/
 .gitignore
 ```
+
+## The release and the secret scan
+
+`release.yml` starts on a pushed tag `vX.Y.Z`. It refuses a tag that is not on `main` or `release/X.Y.0`, then makes
+the GitHub Release with git-cliff's notes. It publishes nothing to a package registry, and it makes no tag. To finish a
+publication that failed, start it by hand with the existing tag.
+
+`secrets.yml` runs gitleaks on the commits a pull request adds. Started by hand, it scans the whole history of every
+ref. A finding that is no secret goes in `.gitleaksignore` by its fingerprint.
+
+`copier update` brings both workflows to a project scaffolded before v0.27.0 and removes `release-build.yml` and
+`release-phase.sh`. `AGENTS.md` is not replaced, so rewrite its release section by hand.
 
 ## Model tiers
 
