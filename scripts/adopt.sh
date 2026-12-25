@@ -377,7 +377,6 @@ else
   put AGENTS.md "$rendered/AGENTS.md"
 fi
 
-# CLAUDE.md and the file of commands are the repository's own too: added when missing.
 for f in CLAUDE.md .ai-sdlc/verification.yaml; do
   if [ -f "$TARGET/$f" ]; then
     echo "kept: $f"

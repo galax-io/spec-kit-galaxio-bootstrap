@@ -62,7 +62,6 @@ if copier --version >"$tmp/out" 2>&1; then ok "copier runs from the cache of uv"
   finish
 fi
 
-# The template as a repository of its own: the released version, and this checkout as the next one.
 source="$tmp/template"
 {
   git clone -q "$root" "$source" &&
@@ -87,7 +86,6 @@ update() { # brings $project to the newest version of the template
     copier update --trust --defaults "$project"
 } >"$tmp/out" 2>&1
 
-# What does not depend on another project is rendered side by side.
 command="sh -c \"make 'all: fast'\" && echo 'a: \"b\"' # {x}, \\n"
 for stack in scala-sbt jvm-gradle node python go generic; do
   render "new-$stack" v99.0.0 "stack=$stack" &

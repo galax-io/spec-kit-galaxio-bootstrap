@@ -37,7 +37,8 @@ organization on one reviewed version.
 
 ### III. The Project's Own Files Are Never Replaced
 
-- A project's `AGENTS.md`, `CLAUDE.md` and `.specify/memory/` (its constitution and `.constitution-template.json`)
+- A project's `AGENTS.md`, `CLAUDE.md`, `.ai-sdlc/verification.yaml` and `.specify/memory/` (its constitution and
+  `.constitution-template.json`)
   MUST stay in `_skip_if_exists` of `copier.yml` and MUST NOT be replaced by `scripts/adopt.sh`, with any option; the
   starting point is added only when missing. `.specify/memory/` MUST NOT be listed in the manifest.
 - `.specify/feature.json`, skills that are not `speckit-*`, and the Specify CLI state are outside the kit and MUST NOT
@@ -159,4 +160,4 @@ same way, and one that a program reads needs a form a program can check.
   expanded; PATCH — wording with no change of meaning.
 - A plan's Constitution Check names only the principles the change touches.
 
-**Version**: 4.2.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-25
+**Version**: 5.0.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-25

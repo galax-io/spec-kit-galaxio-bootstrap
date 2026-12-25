@@ -16,7 +16,7 @@ Copier (Jinja2 templates) + bash. No compiled artifact: the deliverable is `temp
 
 - `copier.yml` — questions, stack-driven Jinja defaults, post-gen tasks
 - `template/` — render root (`_subdirectory`); `.jinja` files, verbatim scripts and hooks, per-stack stubs
-- `template/scripts/check-rules.sh` — the form of `AGENTS.md`, `CLAUDE.md` and the constitution; run by `template/.github/workflows/rules.yml`
+- `template/scripts/check-rules.sh` — the form of `AGENTS.md`, `CLAUDE.md`, `.ai-sdlc/verification.yaml` and the constitution; run by `template/.github/workflows/rules.yml`
 - `template/scripts/check-speckit.sh` — compares a project's kit with the manifest
 - `template/.github/workflows/release.yml` + `template/cliff.toml.jinja` + `template/scripts/release_workflow_test.sh` — a pushed tag makes the GitHub Release with git-cliff's notes (BCKLG-1297)
 - `template/.github/workflows/secrets.yml` + `template/scripts/secrets_workflow_test.sh` — gitleaks on the commits of every pull request, the whole history on a run by hand (BCKLG-1303)
@@ -31,7 +31,7 @@ Copier (Jinja2 templates) + bash. No compiled artifact: the deliverable is `temp
 
 ## Architecture
 
-`copier.yml` defines the questions and Jinja defaults. The Spec Kit kit is generated once, here, and shipped in `template/`, so that every project holds the same skills; CI fails when `template/` is not what the pinned CLI generates. `.copier-answers.yml` of a project records its answers and the tag, so `copier update` merges later template changes with local edits; `AGENTS.md`, `CLAUDE.md` and the constitution of a project are never replaced.
+`copier.yml` defines the questions and Jinja defaults. The Spec Kit kit is generated once, here, and shipped in `template/`, so that every project holds the same skills; CI fails when `template/` is not what the pinned CLI generates. `.copier-answers.yml` of a project records its answers and the tag, so `copier update` merges later template changes with local edits; `AGENTS.md`, `CLAUDE.md`, `.ai-sdlc/verification.yaml` and the constitution of a project are never replaced.
 
 ## Test Model
 
