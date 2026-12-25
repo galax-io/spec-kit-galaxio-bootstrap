@@ -133,15 +133,19 @@ an update nobody here sees.
   releases of other repositories, labels, task numbers, commits and pull requests, models) MUST NOT be in it, nor a
   link to it: it is written once, in `galax-io/galaxio-sdlc-backlog`.
 - The document templates of the kit MUST stay as Spec Kit generates them.
-- Formatters and linters MUST be jobs of `lefthook.yml`, run by the pre-commit hook and by CI, and MUST NOT be among
-  the commands of `AGENTS.md`.
-- `template/scripts/check-rules.sh` MUST hold the form: the sections, a command that checks the repository, at most
-  24 000 bytes, the sections of the constitution. A change of the form is a change of the template and of that check in
+- The image a repository is worked on in and the commands that install, build and test it MUST be in its
+  `.ai-sdlc/verification.yaml` and nowhere in `AGENTS.md`, which names the file. A repository of documents names the
+  image only.
+- Formatters and linters MUST be jobs of `lefthook.yml`, run by the pre-commit hook and by CI, and MUST NOT be in
+  `.ai-sdlc/verification.yaml`.
+- `template/scripts/check-rules.sh` MUST hold the form: the sections of `AGENTS.md` with no Commands among them, at most
+  24 000 bytes, `.ai-sdlc/verification.yaml` with an image, the sections of the constitution. A change of the form is a change of the template and of that check in
   one pull request.
 - This repository MUST pass the check it ships.
 
 Rationale: a harness reads these files by itself in every call. A copy of the process in each repository drifted in
-every one of them, and agy cuts a file that is too long and loses its end.
+every one of them, and agy cuts a file that is too long and loses its end. A command written in two places drifts the
+same way, and one that a program reads needs a form a program can check.
 
 ## Governance
 
@@ -152,4 +156,4 @@ every one of them, and agy cuts a file that is too long and loses its end.
   expanded; PATCH — wording with no change of meaning.
 - A plan's Constitution Check names only the principles the change touches.
 
-**Version**: 4.1.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-13
+**Version**: 4.2.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-25

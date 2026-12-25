@@ -10,7 +10,7 @@ The principles of this repository are in `.specify/memory/constitution.md`.
 
 ## Stack
 
-Copier (Jinja2 templates) + bash. No compiled artifact: the deliverable is `template/`, rendered by `copier.yml`. Tooling: the `copier` CLI, `bash -n`, shfmt; the `specify` CLI at exactly `KIT_VERSION` to regenerate the kit.
+Copier (Jinja2 templates) + bash. No compiled artifact: the deliverable is `template/`, rendered by `copier.yml`. Tooling: the `copier` CLI, shfmt; the `specify` CLI at exactly `KIT_VERSION` to regenerate the kit.
 
 ## Structure
 
@@ -35,7 +35,7 @@ Copier (Jinja2 templates) + bash. No compiled artifact: the deliverable is `temp
 
 ## Test Model
 
-Hermetic bash suites, one per script (`*_test.sh` next to it): fixtures and stand-ins on `PATH`, no network. `template/` is checked by rendering it on every stack with no stray `{{ }}`, by regenerating the kit (`--check`, network), and by a `copier update` round trip from the previous tag that keeps a repository's own edits.
+Hermetic bash suites, one per script (`*_test.sh` next to it): fixtures and stand-ins on `PATH`, no network. `template/` is checked by rendering it on every stack with no stray `{{ }}`, by regenerating the kit and comparing (network), and by a `copier update` round trip from the previous tag that keeps a repository's own edits.
 
 A change is done when the build and the tests of `.ai-sdlc/verification.yaml` pass and the jobs of `lefthook.yml`, the formatters and linters, find nothing; run them by hand where the hook does not run. The file is the one place of the commands: they are not repeated here; those of a maintainer (hooks, a trial render, the regeneration of the kit) are in `README.md`, "Work on the template".
 

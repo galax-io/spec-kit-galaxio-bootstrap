@@ -27,8 +27,10 @@ copier copy --trust gh:galax-io/spec-kit-galaxio-bootstrap ~/code/my-new-project
 - `--trust` is required because the template runs post-gen tasks (optional `git init`). Without it Copier refuses to run tasks.
 - Answer the prompts (or pass `--defaults --data key=value …` for non-interactive).
 - Picking `stack` (scala-sbt / jvm-gradle / node / python / go / generic) pre-fills
-  `build_test_cmd`, `dep_manifest`, `publish_mechanism`, the `.gitignore` build block,
-  and emits a minimal build-file stub. Every default is overridable.
+  `image`, `install_cmd`, `build_test_cmd`, `dep_manifest`, `publish_mechanism`, the `.gitignore`
+  build block, and emits a minimal build-file stub. Every default is overridable.
+- `image`, `install_cmd` and `build_test_cmd` fill `.ai-sdlc/verification.yaml` ([the file of the commands](#the-file-of-the-commands)).
+  The former question `commands` is not asked any more and fills nothing; an answer an earlier project gave stays valid.
 
 Pull later template/process changes into an already-scaffolded project:
 
@@ -39,7 +41,7 @@ copier update --trust
 
 Copier 3-way-merges the new template version against your local edits using the
 `.copier-answers.yml` it dropped at scaffold time (keep that file committed). Your
-`AGENTS.md`, `CLAUDE.md` and constitution are never replaced.
+`AGENTS.md`, `CLAUDE.md`, `.ai-sdlc/verification.yaml` and constitution are never replaced.
 
 ### Copier gotchas
 
@@ -73,7 +75,8 @@ scripts/adopt.sh --org-repo galax-io/<repo> --tagline "…" ~/code/<repo>
 
 It never replaces a file the repository has. An existing `AGENTS.md` is kept as it is; a missing one is
 rendered with copier, unless `CLAUDE.md` holds the repository's own rules: those are moved to `AGENTS.md`
-by hand. The missing post-checkout and commit-msg hooks, the commit subject check, the check of the rules files (`scripts/check-rules.sh`, its test and
+by hand. A missing `.ai-sdlc/verification.yaml` is added as the template renders it, to be filled in by hand; one that
+exists is not replaced with any option. The missing post-checkout and commit-msg hooks, the commit subject check, the check of the rules files (`scripts/check-rules.sh`, its test and
 `.github/workflows/rules.yml`) and the `deep-researcher` agent are added; a file that exists is kept and reported
 as "same as" or "differs from" the template so the difference can be reviewed. It creates no
 `.copier-answers.yml` and does not touch `.claude/settings.json`. Running it twice changes nothing.
@@ -100,39 +103,89 @@ exists is kept; one that names no branch is an error, because it protects nothin
 where a release workflow pushes to `main`. Secret scanning and CodeQL come from the organization's security
 configuration, which every new public repository gets by itself.
 
+## The file of the commands
+
+`.ai-sdlc/verification.yaml` is the one place that says what a repository is worked on in and how it is installed, built
+and tested. It is the repository's own: neither `copier update` nor `adopt.sh` replaces one that exists.
+
+```yaml
+image: golang:1.27-bookworm # required: a public image, with a tag or a digest
+install: go mod download # optional: prepares a fresh copy of the repository, once
+verification: # optional: a repository of documents has none
+  build: go build -trimpath -o /dev/null ./cmd/app
+  test: go test ./...
+```
+
+- A command starts in the root of the repository, with `/bin/sh`, as a user who is not root: `apt-get install` does not
+  work. A program goes into `$HOME/.local/bin`, and what is installed does not depend on the path of the home directory
+  or of the repository.
+- `verification` holds `build`, `test` or both, on lines of its own, indented: the check does not read `verification: { … }`.
+- No linter or formatter is in it: those are the jobs of `lefthook.yml`.
+
+What the template puts there, by `stack`:
+
+| `stack` | `image` | `install_cmd` | `build_test_cmd` |
+|---|---|---|---|
+| `scala-sbt` | `maven:3-eclipse-temurin-25-noble` | the launcher of sbt in `$HOME/.local/bin`, then `sbt update` | `sbt compile test` |
+| `jvm-gradle` | `maven:3-eclipse-temurin-25-noble` | `./gradlew dependencies` | `./gradlew build` |
+| `node` | `node:26-bookworm` | `npm ci` | `npm test` |
+| `python` | `ghcr.io/astral-sh/uv:0.14-python3.14-trixie` | `uv venv --relocatable && uv sync` | `uv run pytest` |
+| `go` | `golang:1.27-bookworm` | `go mod download` | `go build ./... && go test ./...` |
+| `generic` | `buildpack-deps:bookworm-scm` | none: the file has no `install` | a TODO to fill in |
+
 ## The form of the rules files
 
 Every harness reads the rules by itself, in every call: Codex and agy read `AGENTS.md`, Claude Code reads
 `CLAUDE.md`, whose one line `@AGENTS.md` brings it in. `scripts/check-rules.sh` holds the form, and the `rules`
 workflow runs it on every pull request:
 
-- `AGENTS.md` has Role, Stack, Commands, Structure, Test Model and Boundaries (Architecture, Release and others when
-  there is something to say), at least one `# test` or `# release-check` line, and at most 24 000 bytes:
-  agy cuts a longer file and loses its end;
-- no `# lint` line is among the commands: formatters and linters are the jobs of `lefthook.yml`; the pre-commit hook
+- `AGENTS.md` has Role, Stack, Structure, Test Model and Boundaries (Architecture, Release and others when
+  there is something to say), and at most 24 000 bytes: agy cuts a longer file and loses its end;
+- `AGENTS.md` has no Commands section: the commands are in `.ai-sdlc/verification.yaml`. Its Test Model says when a
+  change is done and names the file, with no command. The check looks for the section only; a command left in another
+  section is found by reading;
+- `.ai-sdlc/verification.yaml` exists and names an `image`; a `verification` block, when there is one, has a `build` or
+  a `test` command;
+- that block has no `lint` and no `format`: formatters and linters are the jobs of `lefthook.yml`; the pre-commit hook
   runs them on what a commit stages, and the `format` workflow runs the same jobs on every file;
-- under the commands it says when a change is done: the tests pass and the jobs of `lefthook.yml` find nothing. The
-  check does not look for this sentence;
-- no section of the organization's process is in it: Milestones, Feature milestones, Labels, Task number,
+- no section of the organization's process is in `AGENTS.md`: Milestones, Feature milestones, Labels, Task number,
   Commits & PRs, Agents & Models, Release Process;
 - the constitution has Core Principles and Governance, as in Spec Kit's template.
 
 These files are the repository's own: neither `copier update` nor `adopt.sh` changes one that exists. So **an existing
 repository moves to this form by hand, once**, in the pull request that brings the check: `bash scripts/check-rules.sh`
-names the sections of the process to delete and the ones that are missing.
+names the sections to delete and what is missing.
+
+### Moving an existing repository
+
+The first release after v0.28.0, at least a minor one, moves the commands out of `AGENTS.md`. `copier update` brings the
+new `check-rules.sh` and adds `.ai-sdlc/verification.yaml` where there was none. It does not touch `AGENTS.md`, so the
+check fails until the commands are moved by hand:
+
+1. Fill `.ai-sdlc/verification.yaml` with the commands that installed, built and tested the repository. In Python they
+   run through `uv`: the former answer `pytest` becomes `uv run pytest`. In Node `npm ci` moves from the tests to
+   `install`: a second one would delete what the first installed.
+2. Make sure that CI runs what each `# release-check` line ran, and add to CI what it does not run.
+3. Move the commands a person runs by hand (integration tests, coverage, the hooks) to the README or the documentation,
+   without repeating those of the file.
+4. Delete the Commands section, and the commands of every other section of `AGENTS.md`, the column of commands in Test
+   Model included.
+
+`bash scripts/check-rules.sh` then exits with 0.
 
 ## What you get in a scaffolded project
 
 ```
-AGENTS.md              # the rules of this repository (Role / Stack / Commands / Structure / …)
+AGENTS.md              # the rules of this repository (Role / Stack / Structure / Test Model / …)
 CLAUDE.md              # -> @AGENTS.md
+.ai-sdlc/verification.yaml  # the image and the commands that install, build and test it
 .claude/
   settings.json        # model alias pins (env)
   agents/deep-researcher.md  # claude-opus-5-6 at high, read-only research + Codex second opinion
 scripts/
   check-speckit.sh     # fails when the Spec Kit kit differs from the template's
-  check-rules.sh       # fails when AGENTS.md, CLAUDE.md or the constitution loses its form
-  install-hooks.sh     # turns the hooks on, once per clone
+  check-rules.sh       # fails when AGENTS.md, CLAUDE.md, verification.yaml or the constitution loses its form
+  install-hooks.sh     # turns the hooks on, once per clone; needs lefthook and shfmt, in Python ruff too
   *_test.sh            # the tests of the checks and of the release and secrets workflows
 cliff.toml             # the groups and layout of the release notes (git-cliff)
 lefthook.yml           # the formatters and linters of the stack: the jobs of the pre-commit hook
