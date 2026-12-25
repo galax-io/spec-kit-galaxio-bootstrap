@@ -104,10 +104,13 @@ Every behavior change is driven by a test that failed first, and code comments s
   change.
 - Test strength is verified, not assumed: mutation testing on the changed files where a mutation tool
   exists, and a deliberate-mutant spot check where it does not.
-- **Documentation-only comments:** comments in code are strictly for documentation (public API docs,
-  docstrings, contract docs); never write comments to explain hacks, workarounds, or unclear code — fix
-  the code or design instead. Where the code you change holds such a comment, remove it and rework the
-  code it excuses.
+- **Documentation-only comments:** Code comments MUST be used strictly for documentation attached to
+  packages or declarations (public API docs, docstrings, generated or contract documentation) and mandatory
+  tool directives (`// Deprecated:`, `//nolint:` with reason, `//go:`, `# shellcheck disable=`, action SHA
+  version pins, or compiler-warning suppressions). Explanatory comments inside function, method, or test
+  bodies — whether explaining what or why, or excusing hacks, workarounds, or unclear code — are FORBIDDEN:
+  fix the underlying code or design so it is self-explanatory. Where code you change holds such a comment,
+  remove it and rework the code it excuses.
 - **A script's rule is what its hermetic suite asserts:** a documented rule with no failing-then-passing case is not
   enforced.
 

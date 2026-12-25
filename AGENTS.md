@@ -45,6 +45,8 @@ A change is done when the build and the tests of `.ai-sdlc/verification.yaml` pa
 
 **Ask first:** a new or upgraded Spec Kit, extension or preset; renaming or removing anything a repository receives; editing another repo; release/publish workflow changes.
 
+**Never:** write explanatory comments inside function, method, or test bodies (comments are strictly for package/declaration documentation and mandatory tool directives); when changing code that holds such a comment, remove it and rework the code it excuses.
+
 ## Release
 
 A pushed tag `vX.Y.Z` on `release/X.Y.0` or `main` starts `release.yml`, which makes the GitHub Release. The maintainer releases from `galax-io/galaxio-sdlc-backlog` with `scripts/release.sh spec-kit-galaxio-bootstrap [vX.Y.Z]`: it cuts `release/X.Y.0` from `main` and pushes the tag; a patch is tagged on that branch after a cherry-pick. A released tag reaches a repository with `copier update --trust`.
