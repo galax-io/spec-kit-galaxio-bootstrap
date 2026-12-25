@@ -24,8 +24,9 @@ It never replaces a file the repository has:
               "differs from the template" so the difference can be reviewed.
               A test is not added next to a script that differs from the template:
               a test belongs to its script.
-  the rules   scripts/check-rules.sh, its test and .github/workflows/rules.yml, which check the
-              form of AGENTS.md, CLAUDE.md and the constitution: the same rule.
+  the rules   scripts/check-rules.sh, its test, .github/workflows/rules.yml and
+              .github/workflows/workflow-lint.yml, which check the form of AGENTS.md, CLAUDE.md
+              and the constitution and lint workflows and shell scripts: the same rule.
   agent       .claude/agents/deep-researcher.md:
               added when missing; an existing file follows the same refresh rule.
 It never creates .copier-answers.yml: a later `copier update` would take the
@@ -384,7 +385,8 @@ fi
 # The hooks, the check of the rules files and the researcher agent: missing files are added; local variants are kept.
 files=(.githooks/post-checkout .githooks/post-checkout_test.sh
   .githooks/commit-msg scripts/check-commit-msg.sh scripts/check-commit-msg_test.sh
-  scripts/check-rules.sh scripts/check-rules_test.sh .github/workflows/rules.yml)
+  scripts/check-rules.sh scripts/check-rules_test.sh .github/workflows/rules.yml
+  .github/workflows/workflow-lint.yml)
 agent=.claude/agents/deep-researcher.md
 [ ! -f "$TEMPLATE_DIR/$agent" ] || files+=("$agent")
 for f in "${files[@]}"; do
