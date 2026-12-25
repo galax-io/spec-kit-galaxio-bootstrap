@@ -1,0 +1,9 @@
+# The image this repository is worked on in, the command that prepares it, and the commands that build and
+# test it. Nothing else holds them: AGENTS.md has no list of commands, and the linters and formatters are the
+# jobs of lefthook.yml. A command starts in the root of the repository, with /bin/sh.
+image: {{ image | to_json }}
+{%- if install_cmd %}
+install: {{ install_cmd | to_json }}
+{%- endif %}
+verification:
+  test: {{ build_test_cmd | to_json }}

@@ -252,6 +252,16 @@ template, not a temporary patch (pin each fork to a working tag, bump on re-tag)
 [jigarkhwar/spec-kit-spectest](https://github.com/jigarkhwar/spec-kit-spectest),
 [jigarkhwar/spec-kit-changelog](https://github.com/jigarkhwar/spec-kit-changelog).
 
+## Work on the template
+
+The commands that install and test this repository are in `.ai-sdlc/verification.yaml`. Besides them:
+
+```bash
+brew install lefthook shfmt && scripts/install-hooks.sh   # once per clone: the hook runs lefthook.yml, CI runs the same
+copier copy --trust --pretend --defaults --vcs-ref=HEAD --data project_name=X --data org_repo=o/r . /tmp/out   # a trial render
+scripts/build-speckit-kit.sh [--check]                    # regenerate the kit in template/ (network); --check fails when it is stale
+```
+
 ## Notes / gotchas (learned the hard way)
 
 - **No `--force` for normal installs.** `--force` reinstalls an extension *over* an

@@ -12,14 +12,6 @@ The principles of this repository are in `.specify/memory/constitution.md`.
 
 {{STACK}}
 
-## Commands
-
-```bash
-{{COMMANDS}}
-```
-
-A change is done when the tests above pass and the jobs of `lefthook.yml`, the formatters and linters, find nothing; run them by hand where the hook does not run. The `# release-check` lines are what the release checks besides: run one when the change touches what it checks.
-
 ## Structure
 
 {{STRUCTURE}}
@@ -31,6 +23,8 @@ A change is done when the tests above pass and the jobs of `lefthook.yml`, the f
 ## Test Model
 
 {{TEST_MODEL}}
+
+A change is done when the build and the tests of `.ai-sdlc/verification.yaml` pass and the jobs of `lefthook.yml`, the formatters and linters, find nothing; run them by hand where the hook does not run. The file is the one place of the commands: they are not repeated here.
 
 ## Boundaries
 
