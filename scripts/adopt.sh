@@ -24,8 +24,9 @@ It never replaces a file the repository has:
               "differs from the template" so the difference can be reviewed.
               A test is not added next to a script that differs from the template:
               a test belongs to its script.
-  the rules   scripts/check-rules.sh, its test and .github/workflows/rules.yml, which check the
-              form of AGENTS.md, CLAUDE.md and the constitution: the same rule.
+  the rules   scripts/check-rules.sh, its test, .github/workflows/rules.yml and
+              .github/workflows/workflow-lint.yml, which check the form of AGENTS.md, CLAUDE.md
+              and the constitution and lint workflows and shell scripts: the same rule.
   agent       .claude/agents/deep-researcher.md:
               added when missing; an existing file follows the same refresh rule.
 It never creates .copier-answers.yml: a later `copier update` would take the

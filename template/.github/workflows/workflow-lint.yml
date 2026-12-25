@@ -6,6 +6,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - '.github/workflows/**'
+      - '.github/zizmor.yml'
       - 'scripts/**'
       - '.githooks/**'
       - '**.sh'
@@ -13,6 +14,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/**'
+      - '.github/zizmor.yml'
       - 'scripts/**'
       - '.githooks/**'
       - '**.sh'
@@ -26,6 +28,6 @@ permissions:
 
 jobs:
   lint:
-    uses: galax-io/.github/.github/workflows/reusable-workflow-lint.yml@fc73dedbd6a9277e7a4b6de719d5e655a328554b
+    uses: galax-io/.github/.github/workflows/reusable-workflow-lint.yml@cecf956da80778fa6a874031146b61aa0f6cd067
     with:
       runner: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}

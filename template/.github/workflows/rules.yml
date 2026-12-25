@@ -15,6 +15,6 @@ permissions:
 
 jobs:
   rules:
-    uses: galax-io/.github/.github/workflows/reusable-rules.yml@fc73dedbd6a9277e7a4b6de719d5e655a328554b
+    uses: galax-io/.github/.github/workflows/reusable-rules.yml@cecf956da80778fa6a874031146b61aa0f6cd067
     with:
       runner: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
