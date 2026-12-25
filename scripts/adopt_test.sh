@@ -36,7 +36,7 @@ tpl="$tmp/template"
 mkdir -p "$tpl/scripts" "$tpl/.claude/hooks" "$tpl/.githooks" "$tpl/.github/workflows"
 printf '# {{ project_name }} — Agent Guide\n\n## Role\n\n{{ role }}\n' >"$tpl/AGENTS.md.jinja"
 printf '# {{ project_name }}\n' >"$tpl/CLAUDE.md.jinja"
-for f in .githooks/post-checkout .githooks/post-checkout_test.sh .githooks/commit-msg scripts/check-commit-msg.sh scripts/check-commit-msg_test.sh scripts/check-rules.sh scripts/check-rules_test.sh .github/workflows/rules.yml; do
+for f in .githooks/post-checkout .githooks/post-checkout_test.sh .githooks/commit-msg scripts/check-commit-msg.sh scripts/check-commit-msg_test.sh scripts/check-rules.sh scripts/check-rules_test.sh .github/workflows/rules.yml .github/workflows/workflow-lint.yml; do
   printf '#!/usr/bin/env bash\n# template %s\n' "$f" >"$tpl/$f"
   chmod +x "$tpl/$f"
 done
@@ -120,7 +120,7 @@ run "$repo"
 check "files: no linkage gate is added (BCKLG-1030)" $([ ! -e "$repo/scripts/check-linkage.sh" ] && [ ! -e "$repo/.claude/hooks/linkage-guard.sh" ] && [ ! -e "$repo/.githooks/pre-push" ] && [ ! -e "$repo/.github/workflows/linkage.yml" ] && echo 0 || echo 1) "out=$out"
 check "files: the post-checkout hook and its test are added" $([ -x "$repo/.githooks/post-checkout" ] && [ -f "$repo/.githooks/post-checkout_test.sh" ] && echo 0 || echo 1) "out=$out"
 check "files: the commit-msg hook, its check and the test are added" $([ -x "$repo/.githooks/commit-msg" ] && [ -f "$repo/scripts/check-commit-msg.sh" ] && [ -f "$repo/scripts/check-commit-msg_test.sh" ] && echo 0 || echo 1) "out=$out"
-check "files: the check of the rules files, its test and its workflow are added" $([ -x "$repo/scripts/check-rules.sh" ] && [ -f "$repo/scripts/check-rules_test.sh" ] && [ -f "$repo/.github/workflows/rules.yml" ] && echo 0 || echo 1) "out=$out"
+check "files: the check of the rules files, its test and its workflow are added" $([ -x "$repo/scripts/check-rules.sh" ] && [ -f "$repo/scripts/check-rules_test.sh" ] && [ -f "$repo/.github/workflows/rules.yml" ] && [ -f "$repo/.github/workflows/workflow-lint.yml" ] && echo 0 || echo 1) "out=$out"
 check "files: no .copier-answers.yml is created" $([ ! -e "$repo/.copier-answers.yml" ] && echo 0 || echo 1) "out=$out"
 check "files: the added files are reported" $(has 'added: .githooks/post-checkout' && echo 0 || echo 1) "out=$out"
 
@@ -203,7 +203,7 @@ mkdir -p "$tpl2/template/scripts" "$tpl2/template/.claude/hooks" "$tpl2/template
     mkdir -p template/.claude/agents
     printf 'model: model-%s\neffort: high\n' "$1" >template/.claude/agents/deep-researcher.md
     printf '# {{ project_name }}\n' >template/CLAUDE.md.jinja
-    for f in .githooks/post-checkout .githooks/post-checkout_test.sh .githooks/commit-msg scripts/check-commit-msg.sh scripts/check-commit-msg_test.sh scripts/check-rules.sh scripts/check-rules_test.sh .github/workflows/rules.yml; do
+    for f in .githooks/post-checkout .githooks/post-checkout_test.sh .githooks/commit-msg scripts/check-commit-msg.sh scripts/check-commit-msg_test.sh scripts/check-rules.sh scripts/check-rules_test.sh .github/workflows/rules.yml .github/workflows/workflow-lint.yml; do
       printf '#!/usr/bin/env bash\n# %s %s\n' "$f" "$1" >"template/$f"
     done
   }

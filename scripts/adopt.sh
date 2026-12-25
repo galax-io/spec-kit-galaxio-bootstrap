@@ -384,7 +384,8 @@ fi
 # The hooks, the check of the rules files and the researcher agent: missing files are added; local variants are kept.
 files=(.githooks/post-checkout .githooks/post-checkout_test.sh
   .githooks/commit-msg scripts/check-commit-msg.sh scripts/check-commit-msg_test.sh
-  scripts/check-rules.sh scripts/check-rules_test.sh .github/workflows/rules.yml)
+  scripts/check-rules.sh scripts/check-rules_test.sh .github/workflows/rules.yml
+  .github/workflows/workflow-lint.yml)
 agent=.claude/agents/deep-researcher.md
 [ ! -f "$TEMPLATE_DIR/$agent" ] || files+=("$agent")
 for f in "${files[@]}"; do
