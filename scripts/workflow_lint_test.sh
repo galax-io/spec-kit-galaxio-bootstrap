@@ -30,8 +30,8 @@ check 'it never uses pull_request_target' lacks "$WORKFLOW" 'pull_request_target
 check 'it reads the repository and writes nothing' contains "$WORKFLOW" '^  contents: read$'
 check 'it asks for no other permission' bash -c '[ "$(grep -cE "^  [a-z-]+: (read|write)$" "$1")" -eq 1 ]' _ "$WORKFLOW"
 check 'it references no secrets' lacks "$WORKFLOW" '\$\{\{ *secrets\.'
-check 'it calls reusable-workflow-lint.yml pinned by a 40-char SHA' \
-  contains "$WORKFLOW" 'uses: galax-io/\.github/\.github/workflows/reusable-workflow-lint\.yml@[0-9a-f]{40}( |$)'
+check 'it calls reusable-workflow-lint.yml pinned by a 40-char SHA with version comment' \
+  contains "$WORKFLOW" 'uses: galax-io/\.github/\.github/workflows/reusable-workflow-lint\.yml@[0-9a-f]{40} # v[0-9]+\.[0-9]+\.[0-9]+$'
 check 'it passes the organisation runner variable with ubuntu-latest fallback' \
   contains "$WORKFLOW" "runner: \\$\\{\\{ vars\\.CI_RUNNER \\|\\| 'ubuntu-latest' \\}\\}"
 
