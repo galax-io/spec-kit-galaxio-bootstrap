@@ -121,6 +121,9 @@ verification: # optional: a repository of documents has none
   or of the repository.
 - `verification` holds `build`, `test` or both, on lines of its own, indented: the check does not read `verification: { … }`.
 - No linter or formatter is in it: those are the jobs of `lefthook.yml`.
+- `install` has to succeed on the repository as it is. A new project gets no lock file, wrapper or package directory from
+  the template: before the first run of the engine add `package-lock.json` (`node`), the Gradle wrapper (`jvm-gradle`) or
+  the package directory (`python`).
 
 What the template puts there, by `stack`:
 
@@ -158,7 +161,7 @@ names the sections to delete and what is missing.
 
 ### Moving an existing repository
 
-The first release after v0.28.0, at least a minor one, moves the commands out of `AGENTS.md`. `copier update` brings the
+The first release after v0.30.0, at least a minor one, moves the commands out of `AGENTS.md`. `copier update` brings the
 new `check-rules.sh` and adds `.ai-sdlc/verification.yaml` where there was none. It does not touch `AGENTS.md`, so the
 check fails until the commands are moved by hand:
 

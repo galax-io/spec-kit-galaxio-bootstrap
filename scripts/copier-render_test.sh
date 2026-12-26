@@ -11,14 +11,14 @@ set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(dirname "$here")"
-tmp="$(mktemp -d)"
+tmp="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "$tmp"' EXIT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@test.example GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@test.example
 
 COPIER=copier@9.19.2
-RELEASED=v0.28.0
-RELEASED_COMMIT=1ece312666bacd213b5dbb427ba8a51971b41a8a
+RELEASED=v0.30.0
+RELEASED_COMMIT=c3634ac5367e8f6d10edbffb975d2b9403d38b3a
 FILE=.ai-sdlc/verification.yaml
 
 pass=0
