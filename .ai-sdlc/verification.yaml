@@ -1,0 +1,15 @@
+image: ghcr.io/astral-sh/uv:0.14-python3.14-trixie
+# copier goes into the cache of uv, from where the suites run it with no network; they read JSON with jq, which
+# the image has not.
+install: |
+  set -e
+  uvx copier@9.19.2 --version
+  case "$(uname -m)" in
+    x86_64) arch=amd64 sum=b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f ;;
+    aarch64) arch=arm64 sum=8b85c817833814ddca00a144c33705546355afccf0cf39b188f3cdb48b852309 ;;
+    *) echo "no jq for $(uname -m)" >&2; exit 1 ;;
+  esac
+  mkdir -p "$HOME/.local/bin"
+  curl -fsSL -o "$HOME/.local/bin/jq" "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-$arch"
+  echo "$sum  $HOME/.local/bin/jq" | sha256sum -c -
+  chmod +x "$HOME/.local/bin/jq"

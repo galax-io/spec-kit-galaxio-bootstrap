@@ -1,0 +1,6 @@
+image: {{ image | to_json }}
+{%- if install_cmd %}
+install: {{ install_cmd | to_json }}
+{%- endif %}
+verification:
+  test: {{ build_test_cmd | to_json }}

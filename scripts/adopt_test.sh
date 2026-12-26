@@ -3,7 +3,7 @@
 # adopt_test.sh — tests for scripts/adopt.sh.
 #
 # Hermetic: TEMPLATE_DIR points at a tiny fake template, and a stub `copier` on PATH
-# renders the two files the script asks it for. What is under test is the promise of
+# renders the files the script asks it for. What is under test is the promise of
 # adopt.sh: it brings the process into a repository that was not made from the
 # template WITHOUT replacing anything the repository already has — a file that exists,
 # AGENTS.md too, is kept byte for byte; missing hooks, the researcher agent and the check of
@@ -45,12 +45,13 @@ bin="$tmp/bin"
 mkdir -p "$bin"
 cat >"$bin/copier" <<'STUB'
 #!/usr/bin/env bash
-# stub: copier copy ... <src> <dest> — renders AGENTS.md and CLAUDE.md the way the template would
+# stub: copier copy ... <src> <dest> — renders the repository's own files the way the template would
 echo "copier $*" >> "${COPIER_LOG:?}"
 dest="${*: -1}"
-mkdir -p "$dest"
+mkdir -p "$dest/.ai-sdlc"
 printf '# rendered AGENTS.md\n' > "$dest/AGENTS.md"
 printf '# rendered CLAUDE.md\n' > "$dest/CLAUDE.md"
+printf 'image: rendered:1\n' > "$dest/.ai-sdlc/verification.yaml"
 STUB
 chmod +x "$bin/copier"
 
@@ -125,6 +126,17 @@ check "files: workflow-lint.yml is added" $([ -f "$repo/.github/workflows/workfl
 check "files: trivy.yml is added" $([ -f "$repo/.github/workflows/trivy.yml" ] && has 'added: .github/workflows/trivy.yml' && echo 0 || echo 1) "out=$out"
 check "files: no .copier-answers.yml is created" $([ ! -e "$repo/.copier-answers.yml" ] && echo 0 || echo 1) "out=$out"
 check "files: the added files are reported" $(has 'added: .githooks/post-checkout' && echo 0 || echo 1) "out=$out"
+
+# 6b. .ai-sdlc/verification.yaml is the repository's own: rendered when it is missing, never replaced
+new_repo commands
+write AGENTS.md $'# Mine\n'
+run "$repo"
+check "commands: a missing .ai-sdlc/verification.yaml is added from the template" $([ "$(cat "$repo/.ai-sdlc/verification.yaml" 2>&1)" = 'image: rendered:1' ] && has 'added: .ai-sdlc/verification.yaml' && echo 0 || echo 1) "out=$out"
+new_repo commands-own
+write AGENTS.md $'# Mine\n'
+write .ai-sdlc/verification.yaml $'image: mine:1\n'
+run "$repo"
+check "commands: the one a repository has is kept, and it says so" $([ "$(cat "$repo/.ai-sdlc/verification.yaml")" = 'image: mine:1' ] && has 'kept: .ai-sdlc/verification.yaml' && echo 0 || echo 1) "out=$out"
 
 # 7. a file that exists and differs is kept byte for byte and named as different
 new_repo differs
@@ -205,6 +217,8 @@ mkdir -p "$tpl2/template/scripts" "$tpl2/template/.claude/hooks" "$tpl2/template
     mkdir -p template/.claude/agents
     printf 'model: model-%s\neffort: high\n' "$1" >template/.claude/agents/deep-researcher.md
     printf '# {{ project_name }}\n' >template/CLAUDE.md.jinja
+    mkdir -p template/.ai-sdlc
+    printf 'image: template:%s\n' "$1" >template/.ai-sdlc/verification.yaml
     for f in .githooks/post-checkout .githooks/post-checkout_test.sh .githooks/commit-msg scripts/check-commit-msg.sh scripts/check-commit-msg_test.sh scripts/check-rules.sh scripts/check-rules_test.sh .github/workflows/rules.yml .github/workflows/workflow-lint.yml .github/workflows/trivy.yml; do
       printf '#!/usr/bin/env bash\n# %s %s\n' "$f" "$1" >"template/$f"
     done
@@ -296,6 +310,15 @@ mkdir -p "$repo/.githooks"
 cp "$tpl2/template/.githooks/post-checkout" "$repo/.githooks/post-checkout"
 run2 --refresh "$repo"
 check "refresh: a current file is reported as the same" $(has 'kept: .githooks/post-checkout (same as the template)' && echo 0 || echo 1) "out=$out"
+
+# R3b. .ai-sdlc/verification.yaml is never refreshed, whatever is in it
+new_repo refresh-commands
+write AGENTS.md $'# Mine\n'
+for own in 'image: mine:1' 'image: template:one'; do
+  write .ai-sdlc/verification.yaml "$own"$'\n'
+  run2 --refresh "$repo"
+  check "commands: --refresh keeps the one a repository has, and it says so: $own" $([ "$(cat "$repo/.ai-sdlc/verification.yaml")" = "$own" ] && [ "$(grep -F .ai-sdlc/verification.yaml <<<"$out")" = 'kept: .ai-sdlc/verification.yaml' ] && echo 0 || echo 1) "out=$out"
+done
 
 # R4. without --refresh an old file is kept as before
 new_repo refresh-off

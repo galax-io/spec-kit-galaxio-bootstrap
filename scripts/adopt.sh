@@ -18,6 +18,8 @@ It never replaces a file the repository has:
               CLAUDE.md holds the repository's own rules (more than a pointer to AGENTS.md):
               those are moved to AGENTS.md by hand, and the run says so.
   CLAUDE.md   added when missing, kept otherwise.
+  commands    .ai-sdlc/verification.yaml, the image and the commands of the repository: rendered from the
+              template with copier when missing, to be filled in; one that exists is kept with every option.
   the hooks   .githooks/post-checkout and its test, .githooks/commit-msg and scripts/check-commit-msg.sh
               with its test (the commit-msg job of lefthook.yml is added by hand): added when missing;
               one that exists is kept and reported as "same as the template" or
@@ -26,8 +28,8 @@ It never replaces a file the repository has:
               a test belongs to its script.
   the rules   scripts/check-rules.sh, its test, .github/workflows/rules.yml,
               .github/workflows/workflow-lint.yml and .github/workflows/trivy.yml, which check
-              the form of AGENTS.md, CLAUDE.md and the constitution, lint workflows and shell
-              scripts, and scan dependencies with Trivy: the same rule.
+              the form of AGENTS.md, CLAUDE.md, the constitution and .ai-sdlc/verification.yaml,
+              lint workflows and shell scripts, and scan dependencies with Trivy: the same rule.
   agent       .claude/agents/deep-researcher.md:
               added when missing; an existing file follows the same refresh rule.
 It never creates .copier-answers.yml: a later `copier update` would take the
@@ -37,7 +39,7 @@ differences for local edits.
               template: a hook file, the agent file or a file of the rules check that
               equals the template of some released tag is replaced by the current one ("updated:");
               one that equals no release is a local variant and is kept ("kept:").
-              AGENTS.md is the repository's own and is never refreshed.
+              AGENTS.md and .ai-sdlc/verification.yaml are the repository's own and are never refreshed.
               Needs the template's git history (a checkout of the bootstrap repository).
 
 --speckit   only the Spec Kit kit, and unlike the rest it REPLACES: the repository gets the
@@ -331,7 +333,7 @@ rendered=""
 render() { # renders the template once into a temp dir; sets $rendered
   [ -n "$rendered" ] && return 0
   command -v copier >/dev/null 2>&1 || {
-    echo "error: 'copier' not found on PATH (needed to create AGENTS.md or CLAUDE.md)" >&2
+    echo "error: 'copier' not found on PATH (needed to create AGENTS.md, CLAUDE.md or .ai-sdlc/verification.yaml)" >&2
     exit 2
   }
   rendered="$(mktemp -d)"
@@ -375,13 +377,14 @@ else
   put AGENTS.md "$rendered/AGENTS.md"
 fi
 
-# CLAUDE.md: added when missing.
-if [ -f "$TARGET/CLAUDE.md" ]; then
-  echo "kept: CLAUDE.md"
-else
-  render
-  put CLAUDE.md "$rendered/CLAUDE.md"
-fi
+for f in CLAUDE.md .ai-sdlc/verification.yaml; do
+  if [ -f "$TARGET/$f" ]; then
+    echo "kept: $f"
+  else
+    render
+    put "$f" "$rendered/$f"
+  fi
+done
 
 # The hooks, the check of the rules files and the researcher agent: missing files are added; local variants are kept.
 files=(.githooks/post-checkout .githooks/post-checkout_test.sh

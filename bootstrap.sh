@@ -144,7 +144,7 @@ fi
 cat <<EOF
 
 Done. Next:
-  1. Open $TARGET/AGENTS.md and fill the {{...}} placeholders.
+  1. Open $TARGET/AGENTS.md and fill the {{...}} placeholders; write $TARGET/.ai-sdlc/verification.yaml (image, install, verification).
   2. If not done: install spec-kit -> ( cd "$TARGET" && bash setup-speckit.sh )
   3. Create the GitHub repo as $ORG (no milestones: a release is a business milestone of the backlog).
 EOF

@@ -10,25 +10,13 @@ The principles of this repository are in `.specify/memory/constitution.md`.
 
 ## Stack
 
-Copier (Jinja2 templates) + bash. No compiled artifact: the deliverable is `template/`, rendered by `copier.yml`. Tooling: the `copier` CLI, `bash -n`, shfmt; the `specify` CLI at exactly `KIT_VERSION` to regenerate the kit.
-
-## Commands
-
-```bash
-# hooks   scripts/install-hooks.sh once per clone (brew install lefthook shfmt); every commit runs lefthook.yml, CI checks the same
-# test    rc=0; for t in .githooks/*_test.sh scripts/*_test.sh template/scripts/*_test.sh; do bash "$t" || rc=1; done; [ "$rc" = 0 ]
-# smoke   copier copy --trust --pretend --defaults --vcs-ref=HEAD --data project_name=X --data org_repo=o/r . /tmp/out
-# update  copier update --trust                    # run inside a generated project
-# speckit scripts/build-speckit-kit.sh [--check]   # regenerate the kit in template/ (network); --check fails when it is stale
-```
-
-A change is done when the tests above pass and the jobs of `lefthook.yml`, the formatters and linters, find nothing; run them by hand where the hook does not run.
+Copier (Jinja2 templates) + bash. No compiled artifact: the deliverable is `template/`, rendered by `copier.yml`. Tooling: the `copier` CLI, shfmt; the `specify` CLI at exactly `KIT_VERSION` to regenerate the kit.
 
 ## Structure
 
 - `copier.yml` — questions, stack-driven Jinja defaults, post-gen tasks
 - `template/` — render root (`_subdirectory`); `.jinja` files, verbatim scripts and hooks, per-stack stubs
-- `template/scripts/check-rules.sh` — the form of `AGENTS.md`, `CLAUDE.md` and the constitution; run by `template/.github/workflows/rules.yml`
+- `template/scripts/check-rules.sh` — the form of `AGENTS.md`, `CLAUDE.md`, `.ai-sdlc/verification.yaml` and the constitution; run by `template/.github/workflows/rules.yml`
 - `template/scripts/check-speckit.sh` — compares a project's kit with the manifest
 - `template/.github/workflows/release.yml` + `template/cliff.toml.jinja` + `template/scripts/release_workflow_test.sh` — a pushed tag makes the GitHub Release with git-cliff's notes (BCKLG-1297)
 - `template/.github/workflows/secrets.yml` + `template/scripts/secrets_workflow_test.sh` — gitleaks on the commits of every pull request, the whole history on a run by hand (BCKLG-1303)
@@ -43,11 +31,11 @@ A change is done when the tests above pass and the jobs of `lefthook.yml`, the f
 
 ## Architecture
 
-`copier.yml` defines the questions and Jinja defaults. The Spec Kit kit is generated once, here, and shipped in `template/`, so that every project holds the same skills; CI fails when `template/` is not what the pinned CLI generates. `.copier-answers.yml` of a project records its answers and the tag, so `copier update` merges later template changes with local edits; `AGENTS.md`, `CLAUDE.md` and the constitution of a project are never replaced.
+`copier.yml` defines the questions and Jinja defaults. The Spec Kit kit is generated once, here, and shipped in `template/`, so that every project holds the same skills; CI fails when `template/` is not what the pinned CLI generates. `.copier-answers.yml` of a project records its answers and the tag, so `copier update` merges later template changes with local edits; `AGENTS.md`, `CLAUDE.md`, `.ai-sdlc/verification.yaml` and the constitution of a project are never replaced.
 
 ## Test Model
 
-Hermetic bash suites, one per script (`*_test.sh` next to it): fixtures and stand-ins on `PATH`, no network. `template/` is checked by rendering it on every stack with no stray `{{ }}`, by regenerating the kit (`--check`, network), and by a `copier update` round trip from the previous tag that keeps a repository's own edits.
+Hermetic bash suites, one per script (`*_test.sh` next to it): fixtures and stand-ins on `PATH`, no network. `template/` is checked by rendering it on every stack with no stray `{{ }}`, by regenerating the kit and comparing (network), and by a `copier update` round trip from the previous tag that keeps a repository's own edits.
 
 ## Boundaries
 
