@@ -13,5 +13,3 @@ install: |
   curl -fsSL -o "$HOME/.local/bin/jq" "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-$arch"
   echo "$sum  $HOME/.local/bin/jq" | sha256sum -c -
   chmod +x "$HOME/.local/bin/jq"
-verification:
-  test: rc=0; for t in .githooks/*_test.sh scripts/*_test.sh template/scripts/*_test.sh; do bash "$t" || rc=1; done; [ "$rc" = 0 ]

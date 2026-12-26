@@ -24,8 +24,6 @@ The principles of this repository are in `.specify/memory/constitution.md`.
 
 {{ test_model }}
 
-A change is done when the build and the tests of `.ai-sdlc/verification.yaml` pass and the jobs of `lefthook.yml`, the formatters and linters, find nothing; run them by hand where the hook does not run. The file is the one place of the commands: they are not repeated here.
-
 ## Boundaries
 
 **Always:** preserve backward compat for published public APIs and any downstream consumers. `{{ dep_manifest }}` = dependency truth, `.github/workflows/` = CI/release truth.

@@ -37,8 +37,7 @@ organization on one reviewed version.
 
 ### III. The Project's Own Files Are Never Replaced
 
-- A project's `AGENTS.md`, `CLAUDE.md`, `.ai-sdlc/verification.yaml` and `.specify/memory/` (its constitution and
-  `.constitution-template.json`)
+- A project's `AGENTS.md`, `CLAUDE.md` and `.specify/memory/` (its constitution and `.constitution-template.json`)
   MUST stay in `_skip_if_exists` of `copier.yml` and MUST NOT be replaced by `scripts/adopt.sh`, with any option; the
   starting point is added only when missing. `.specify/memory/` MUST NOT be listed in the manifest.
 - `.specify/feature.json`, skills that are not `speckit-*`, and the Specify CLI state are outside the kit and MUST NOT
@@ -137,19 +136,14 @@ an update nobody here sees.
   releases of other repositories, labels, task numbers, commits and pull requests, models) MUST NOT be in it, nor a
   link to it: it is written once, in `galax-io/galaxio-sdlc-backlog`.
 - The document templates of the kit MUST stay as Spec Kit generates them.
-- The image a repository is worked on in and the commands that install, build and test it MUST be in its
-  `.ai-sdlc/verification.yaml` and nowhere in `AGENTS.md`, which names the file. A repository of documents names the
-  image only.
-- Formatters and linters MUST be jobs of `lefthook.yml`, run by the pre-commit hook and by CI, and MUST NOT be in
-  `.ai-sdlc/verification.yaml`.
-- `template/scripts/check-rules.sh` MUST hold the form: the sections of `AGENTS.md` with no Commands among them, at most
-  24 000 bytes, `.ai-sdlc/verification.yaml` with an image, the sections of the constitution. A change of the form is a change of the template and of that check in
+- Formatters and linters MUST be jobs of `lefthook.yml`, run by the pre-commit hook and by CI.
+- `template/scripts/check-rules.sh` MUST hold the form: the sections, at most
+  24 000 bytes, the sections of the constitution. A change of the form is a change of the template and of that check in
   one pull request.
 - This repository MUST pass the check it ships.
 
 Rationale: a harness reads these files by itself in every call. A copy of the process in each repository drifted in
-every one of them, and agy cuts a file that is too long and loses its end. A command written in two places drifts the
-same way, and one that a program reads needs a form a program can check.
+every one of them, and agy cuts a file that is too long and loses its end.
 
 ## Governance
 
@@ -160,4 +154,4 @@ same way, and one that a program reads needs a form a program can check.
   expanded; PATCH — wording with no change of meaning.
 - A plan's Constitution Check names only the principles the change touches.
 
-**Version**: 5.0.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-25
+**Version**: 5.0.0 | **Ratified**: 2026-10-20 | **Last Amended**: 2026-12-26

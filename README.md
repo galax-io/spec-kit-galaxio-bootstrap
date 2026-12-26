@@ -105,36 +105,24 @@ configuration, which every new public repository gets by itself.
 
 ## The file of the commands
 
-`.ai-sdlc/verification.yaml` is the one place that says what a repository is worked on in and how it is installed, built
-and tested. It is the repository's own: neither `copier update` nor `adopt.sh` replaces one that exists.
+`.ai-sdlc/verification.yaml` says what image a repository is worked on in and how it is installed and built there. It is the repository's own: neither `copier update` nor `adopt.sh` replaces one that exists.
 
 ```yaml
 image: golang:1.27-bookworm # required: a public image, with a tag or a digest
 install: go mod download # optional: prepares a fresh copy of the repository, once
 verification: # optional: a repository of documents has none
   build: go build -trimpath -o /dev/null ./cmd/app
-  test: go test ./...
+  test: go test ./... # only where .specify/memory/tdd-profile.md has no `suite` command
 ```
 
 - A command starts in the root of the repository, with `/bin/sh`, as a user who is not root: `apt-get install` does not
   work. A program goes into `$HOME/.local/bin`, and what is installed does not depend on the path of the home directory
   or of the repository.
-- `verification` holds `build`, `test` or both, on lines of its own, indented: the check does not read `verification: { … }`.
-- No linter or formatter is in it: those are the jobs of `lefthook.yml`.
 - `install` has to succeed on the repository as it is. A new project gets no lock file, wrapper or package directory from
-  the template: before the first run of the engine add `package-lock.json` (`node`), the Gradle wrapper (`jvm-gradle`) or
+  the template: add `package-lock.json` (`node`), the Gradle wrapper (`jvm-gradle`) or
   the package directory (`python`).
 
-What the template puts there, by `stack`:
-
-| `stack` | `image` | `install_cmd` | `build_test_cmd` |
-|---|---|---|---|
-| `scala-sbt` | `maven:3-eclipse-temurin-25-noble` | the launcher of sbt in `$HOME/.local/bin`, then `sbt update` | `sbt compile test` |
-| `jvm-gradle` | `maven:3-eclipse-temurin-25-noble` | `./gradlew dependencies` | `./gradlew build` |
-| `node` | `node:26-bookworm` | `npm ci` | `npm test` |
-| `python` | `ghcr.io/astral-sh/uv:0.14-python3.14-trixie` | `uv venv --relocatable && uv sync` | `uv run pytest` |
-| `go` | `golang:1.27-bookworm` | `go mod download` | `go build ./... && go test ./...` |
-| `generic` | `buildpack-deps:bookworm-scm` | none: the file has no `install` | a TODO to fill in |
+The defaults of each `stack` are in `copier.yml`.
 
 ## The form of the rules files
 
@@ -144,13 +132,7 @@ workflow runs it on every pull request:
 
 - `AGENTS.md` has Role, Stack, Structure, Test Model and Boundaries (Architecture, Release and others when
   there is something to say), and at most 24 000 bytes: agy cuts a longer file and loses its end;
-- `AGENTS.md` has no Commands section: the commands are in `.ai-sdlc/verification.yaml`. Its Test Model says when a
-  change is done and names the file, with no command. The check looks for the section only; a command left in another
-  section is found by reading;
-- `.ai-sdlc/verification.yaml` exists and names an `image`; a `verification` block, when there is one, has a `build` or
-  a `test` command;
-- that block has no `lint` and no `format`: formatters and linters are the jobs of `lefthook.yml`; the pre-commit hook
-  runs them on what a commit stages, and the `format` workflow runs the same jobs on every file;
+- `.ai-sdlc/verification.yaml` exists, and `AGENTS.md` has no Commands section;
 - no section of the organization's process is in `AGENTS.md`: Milestones, Feature milestones, Labels, Task number,
   Commits & PRs, Agents & Models, Release Process;
 - the constitution has Core Principles and Governance, as in Spec Kit's template.
@@ -187,7 +169,7 @@ CLAUDE.md              # -> @AGENTS.md
   agents/deep-researcher.md  # claude-opus-5-6 at high, read-only research + Codex second opinion
 scripts/
   check-speckit.sh     # fails when the Spec Kit kit differs from the template's
-  check-rules.sh       # fails when AGENTS.md, CLAUDE.md, verification.yaml or the constitution loses its form
+  check-rules.sh       # fails when AGENTS.md, CLAUDE.md or the constitution loses its form
   install-hooks.sh     # turns the hooks on, once per clone; needs lefthook and shfmt, in Python ruff too
   *_test.sh            # the tests of the checks and of the release and secrets workflows
 cliff.toml             # the groups and layout of the release notes (git-cliff)
@@ -310,7 +292,8 @@ template, not a temporary patch (pin each fork to a working tag, bump on re-tag)
 
 ## Work on the template
 
-The commands that install and test this repository are in `.ai-sdlc/verification.yaml`. Besides them:
+The image and the install command of this repository are in `.ai-sdlc/verification.yaml`, its test commands in
+`.specify/memory/tdd-profile.md`. Besides them:
 
 ```bash
 brew install lefthook shfmt && scripts/install-hooks.sh   # once per clone: the hook runs lefthook.yml, CI runs the same
