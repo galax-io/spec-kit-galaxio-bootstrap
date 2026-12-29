@@ -19,7 +19,11 @@ The principles of this repository are in `.specify/memory/constitution.md`.
 ## Architecture
 
 {{ architecture }}
+{% if stack == 'go' %}
+## Go skills
 
+Before writing, reviewing, debugging or refactoring Go here, load `golang-how-to` of [`cc-skills-golang`](https://github.com/samber/cc-skills-golang), then the skills it names for the task. This file and the constitution win over a skill. A session without these skills says so in its answer.
+{% endif %}
 ## Test Model
 
 {{ test_model }}
